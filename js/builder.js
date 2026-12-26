@@ -5179,7 +5179,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
     { const y = eyeYc + 0.010 * H, r = Math.max(reachAt(Math.PI, y, skin), hairM.length ? reachAt(Math.PI, y, hairM) : 0) + 0.004 * H, g = new THREE.SphereGeometry(1, 16, 10); g.scale(0.030 * H, 0.040 * H, 0.006 * H); g.translate(0, y, cz - r); straps.push(g); }
     rigid(merge(straps), 'FireMaskStraps', { kind: 'cloth', c: '#1b1c1f', ck: null, tex: false, sh: .85 });
   }
-  if (S.evcl && S.evcl !== 'none') buildEvcl({ S, H, B, parts, rigid, merge, lerp, res, skinMesh: () => new THREE.Mesh(res.parts[0].geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), cz: (B.headZ0 + B.headZ1) / 2 - 0.004 * H });
+  if (S.evcl && S.evcl !== 'none') buildEvcl({ S, H, B, J, addSheet, parts, rigid, merge, lerp, res, skinMesh: () => new THREE.Mesh(res.parts[0].geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), cz: (B.headZ0 + B.headZ1) / 2 - 0.004 * H });
   if (S.glasses === 'goggles') { /* tactical goggles: wide curved lens, foam seal, vents, strap with side buckles */
     const ep = res.parts[1].geo.attributes.position.array; const ex = [0, 0], ey = [0, 0], en = [0, 0], er = [0, 0];
     for (let i = 0; i < ep.length; i += 3) { const s = ep[i] < 0 ? 0 : 1; ex[s] += ep[i]; ey[s] += ep[i + 1]; en[s]++; }
