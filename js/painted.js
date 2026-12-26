@@ -218,3 +218,55 @@ function paintedShoe(k) {
     }
   }
 }
+
+/* ---- painted hats and helmets (same approved look): paint names per part plus built details ---- */
+const HAT_KIT = {
+  wide_brim_canvas_boonie_hat: { main: '#7a7a4e|cloth', trim: 'tan' },
+  straw_canvas_sun_visor: { main: '#c9a86c|cloth', trim: 'tan' },
+  colony_issue_baseball_cap: { main: '#41576e|cloth', trim: 'cream', patch: 'ochre' },
+  neon_cat_ear_headband: { main: '#d1447f|gloss', trim: '#f2a8c9|gloss' },
+  knit_fold_over_beanie: { main: '#7a5a4c|cloth', trim: 'tan', ribs: 1, patch: 'tan' },
+  osha_rated_construction_hard_hat: { main: '#d99a1c|rubber', trim: 'charcoal' },
+  high_cut_tactical_helmet_with_rails: { main: '#3c463a|rubber', trim: 'charcoal', plates: 1 },
+  lightweight_recon_ballistic_helmet_with_flip_visor: { main: '#3a4048|rubber', trim: 'charcoal', plates: 1 },
+  kevlar_pasgt_military_combat_helmet: { main: '#5a6138|cloth', trim: 'tan', plates: 1, camo: 1 }
+};
+
+function paintedHat(k) {
+  const { S, parts, H, hg, line, surface, detail, oval, block, bandY, crownY, lerp } = k, P = HAT_KIT[S.hatPaint];
+  if (!P) return;
+  const add = (name, geos, paint) => { const from = parts.length; detail(name, geos, { kind: 'cloth', ck: 'headColor', double: true }); for (let i = from; i < parts.length; i++) parts[i].paint = paint; };
+  const dashes = (y, paint, extra = .0035) => { const n = 46, list = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + .55) / n * 2 * Math.PI; list.push(line([surface(a, y, extra * H), surface((a + b) / 2, y, extra * H), surface(b, y, extra * H)], .0009 * H)); } add('HatStitch', list, paint); };
+  const mid = lerp(bandY, crownY, .5);
+  if (hg === 'bucket') { add('HatBandPaint', [line(Array.from({ length: 41 }, (_, i) => surface(i * Math.PI / 20, bandY + .010 * H, .0022 * H)), .0042 * H, true)], P.trim); dashes(bandY + .0215 * H, 'lace'); }
+  if (hg === 'bucket') {
+    add('HatLoops', Array.from({ length: 10 }, (_, i) => { const q = surface(i * Math.PI / 5 + .2, bandY + .010 * H, .0065 * H), g = block(0, 0, 0, .005, .017, .004); g.rotateY(i * Math.PI / 5 + .2); g.translate(...q); return g; }), 'charcoal');
+    add('HatVents', [-1.25, -1.6, 1.25, 1.6].map(a => { const g = new THREE.TorusGeometry(.0035 * H, .0012 * H, 5, 10); g.rotateY(a); g.translate(...surface(a, mid + .012 * H, .002 * H)); return g; }), 'steel');
+  }
+  if (hg === 'army') dashes(bandY + .012 * H, 'lace', .0042);
+  if (P.plates) {
+    add('HelmetBandStrap', [line(Array.from({ length: 41 }, (_, i) => surface(i * Math.PI / 20, bandY + .022 * H, .003 * H)), .0038 * H, true)], P.trim);
+    add('HelmetRivets', [.7, -.7, 1.57, -1.57, 2.45, -2.45].map(a => oval(...surface(a, bandY + .022 * H, .0075 * H), .0032, .0032, .0032)), 'steel');
+  }
+  if (P.patch) { const a = hg === 'beanie' ? .55 : 0, y = bandY + (hg === 'beanie' ? .016 : .024) * H, g = block(0, 0, 0, .026, .017, .003); g.rotateY(a); g.translate(...surface(a, y, .005 * H)); add('HatPatch', [g], P.patch); }
+  if (P.ribs) add('BeanieRibs', Array.from({ length: 44 }, (_, i) => { const a = i / 44 * 2 * Math.PI, c = Math.cos(a), t = Math.min(1, Math.max(0, (.85 - c) / .7)), lv = k.lvl - .024 * t * t * (3 - 2 * t) * H; return line([.003, .011, .019].map(h => { const r = k.hatRadius(a, lv + h * H) + .0040 * H; return [Math.sin(a) * r, lv + h * H, k.cz + Math.cos(a) * r]; }), .0011 * H); }), P.main);
+
+  /* paint every part of the hat and put light and wear in its vertex colours */
+  const mine = parts.filter(p => /Head|Crown|Helmet|Hat|Brim|Animal|Vent|Adjustment|Beanie|Bandana|Mounted/.test(p.name) && !/Lens|Shield$|FaceShield|Reflective/.test(p.name) && p.kind !== 'lens' && p.kind !== 'reflect');
+  let y0 = 1e9, y1 = -1e9;
+  mine.forEach(p => { p.geo.computeBoundingBox(); y0 = Math.min(y0, p.geo.boundingBox.min.y); y1 = Math.max(y1, p.geo.boundingBox.max.y); });
+  mine.forEach(p => {
+    if (!p.paint) p.paint = /Netting|Rail|Goggle|Buckle|Clasp|ChinStrap$|Light$|Earpro|Protection|Pivot/.test(p.name) ? (/ChinStrap$/.test(p.name) ? 'charcoal' : 'steel') : /Seam|Stitch|Button/.test(p.name) ? 'tan' : /Lining|Band$|Rim|Lug|Cuff/.test(p.name) ? (/Cuff/.test(p.name) ? P.main : P.trim) : P.main;
+    const g = p.geo, pos = g.attributes.position, n = g.attributes.normal;
+    const uv = new Float32Array(pos.count * 2), col = new Float32Array(pos.count * 3);
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v), ny = n ? n.getY(v) : 0, nx = n ? Math.abs(n.getX(v)) : 0;
+      uv[v * 2] = (nx > .7 ? z : x) * 5 + .3; uv[v * 2 + 1] = (Math.abs(ny) > .7 ? z : y) * 5 + .2;
+      let t = .74 + .36 * (y - y0) / Math.max(.001, y1 - y0) + .06 * Math.abs(ny);
+      if (P.camo && p.paint === P.main) { const c = Math.sin(x * 95 + Math.sin(y * 70) * 2) + Math.sin(z * 80 + y * 55); if (c > .55) { col.set([t * .62, t * .60, t * .48], v * 3); continue; } if (c < -.8) { col.set([t * 1.28, t * 1.12, t * .86], v * 3); continue; } }
+      col.set([t * 1.02, t, t * .99], v * 3);
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    p.kind = 'cloth'; p.ck = 'headColor'; p.pk = undefined; p.tex = false;
+  });
+}

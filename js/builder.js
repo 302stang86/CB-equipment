@@ -141,7 +141,7 @@ const DEFAULTS = {
   bottomThigh: 1, bottomKnee: 1, bottomAnkle: 1, bottomDepth: 1, bottomFolds: 1, topLoose: 1, topFolds: 1, topTuck: 'auto',
   bottomFit: 'auto', bottomLength: 0, bottomWaist: 'auto', bottomCuff: 'auto', bottomBand: 'auto', bottomBlock: 'none', bottomBlockColor: '#34383c', bottomPocketScale: 1, bottomPocketShift: 0, bottomPocketFinish: 'auto', bottomStitch: false, bottomBootFit: 'auto', bottomReinforce: 'auto',
   bottom: 'none', bottomColor: '#2a3166', bottomPattern: 'solid', skirtLen: 1, bottomSplit: 'none', bottomColorB: '#e4a839', bottomBandWidth: 0.2, bottomFadeWidth: 0.7, mechSuit: 'none', mechArms: 'none', mechLegs: 'none', mechHead: 'none', mechHands: 'none', mechTorso: 'none', mechSuitColor: '#2b2e34', mechPlateColor: '#8d98a3', mechGlowColor: '#19e6ff',
-  topSplit: 'none', topColorB: '#f5f7ff', topCuffWidth: 0.16, topFadeWidth: 0.70, topZip: 'none', topPocket: 'none', zipColor: '#b8bcc4', bottomPockets: 'none', bottomZip: 'none', bottomStripe: 'none', stripeColor: '#f5f7ff', trimColor: '#d9b43a', gfxSrc: 'none', gfxPos: 'chestC', gfxSize: 16, gfxText: 'CREW', gfxColor: '#ffd23f', gfxColor2: '#17141c', clothDirt: 0, clothAge: 0, lensColor: '#ffb347', eyewearFinish: 'auto', eyewearOpacity: 85, shoes: 'none', shoeColor: '#ff7a2f', soleColor: '#f4f1de', laceColor: '#f5f7ff', shoePaint: 'none', gloves: 'none', gloveColor: '#2a2f3a',
+  topSplit: 'none', topColorB: '#f5f7ff', topCuffWidth: 0.16, topFadeWidth: 0.70, topZip: 'none', topPocket: 'none', zipColor: '#b8bcc4', bottomPockets: 'none', bottomZip: 'none', bottomStripe: 'none', stripeColor: '#f5f7ff', trimColor: '#d9b43a', gfxSrc: 'none', gfxPos: 'chestC', gfxSize: 16, gfxText: 'CREW', gfxColor: '#ffd23f', gfxColor2: '#17141c', clothDirt: 0, clothAge: 0, lensColor: '#ffb347', eyewearFinish: 'auto', eyewearOpacity: 85, shoes: 'none', shoeColor: '#ff7a2f', soleColor: '#f4f1de', laceColor: '#f5f7ff', shoePaint: 'none', hatPaint: 'none', gloves: 'none', gloveColor: '#2a2f3a',
   longGun: 'none', longCarry: 'hands', gunFinish: 'black', gunStance: 'ready', gunScale: 1, gunExport: true, pistol: 'none', pistolFinish: 'black', beltKit: 'none', pads: 'none', protection: 'none',
   kitPadKnees: false, kitPadElbows: false, kitPadColor: '#343844', kitPodBelt: false, kitChest: false, kitScale: 1, kitMatchPattern: false, kitMaskFit: 1, kitLens: 'amber', maskFilterColor: '#34383c',
   packStrapColor:'#363a39',packStrapWidth:1,packChest:true,packChestHeight:.75,packSize:1,packHardware:'#91999d',beltWidth:1,beltHeight:0,beltBuckle:'auto',beltHardware:'#a1a6a8',beltThigh:false,beltThighCount:2,beltThighHeight:.32,bootHeight:1,bootFit:1,bootSole:1,bootHardware:'#92999d',bootSock:false,bootSockColor:'#d2cfc2',
@@ -4988,9 +4988,18 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
       Object.assign(crown, { b0, flare: 0.07 / ht });
     }
     else if (hg === 'bucket') {
+      if (HAT_KIT[S.hatPaint]) {
+        const yT = B.headTop + 0.014 * H, b0 = angs.map(a => bR(a, yb) + 0.004 * H), ys = [0, .28, .52, .72, .87, .96];
+        const ring = (f, j) => (a, i) => { const y = lerp(yb, yT, f), follow = hatRadius(a, Math.min(y, B.headTop - 0.004 * H)) + 0.006 * H, round = b0[i] * Math.sqrt(Math.max(0, 1 - f * f * 0.80)); return [j > 4 ? round * 0.82 : Math.max(follow, round), y + (j === 2 ? 0.0012 * H * Math.sin(a * 5) : 0)]; };
+        crownG(loftRings([...ys.map(ring), (a, i) => [b0[i] * 0.18, yT + 0.001 * H]], 0.001 * H));
+        const g = shapedBrim(brimY, rimX, rimZ, rx * 1.50, rz * 1.52, false, 'bucket'), p = g.attributes.position;
+        for (let v = 0; v < p.count; v++) { const t = Math.floor(v / 49) / 5, a = Math.atan2(p.getX(v), p.getZ(v) - cz); p.setY(v, p.getY(v) + t * t * 0.006 * H * Math.sin(a * 3 + 0.6)); }
+        g.computeVertexNormals(); gs.push(g); Object.assign(crown, { b0, yT });
+      } else {
       const b0 = angs.map(a => bR(a, yb) + 0.002 * H), yT = Math.max(yb + 0.050 * H, B.headTop + 0.012 * H);
       crownG(loftRings([(a, i) => [b0[i], yb], (a, i) => [b0[i] * 0.99, lerp(yb, yT, .5)], (a, i) => [b0[i] * 0.95, lerp(yb, yT, .88)], (a, i) => [b0[i] * 0.88, yT], (a, i) => [b0[i] * 0.6, yT + 0.002 * H], (a, i) => [b0[i] * 0.25, yT + 0.003 * H]], 0.0005 * H)); gs.push(shapedBrim(brimY, rimX, rimZ, rx * 1.36, rz * 1.38, false, 'bucket'));
       Object.assign(crown, { b0, yT });
+      }
     }
     else if (hg === 'beret') {
       const b0 = angs.map(a => bR(a, yb) + 0.001 * H), yT = Math.max(yb + 0.034 * H, B.headTop + 0.010 * H), dr = a => Math.max(0, Math.sin(a));
@@ -5078,7 +5087,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
         const vents=[];for(let i=0;i<6;i++){const q=surface(i*Math.PI/3+Math.PI/6,lerp(bandY,crownY,0.62),0.0006*H);vents.push(oval(...q,0.0014,0.0014,0.0014));}detail('VentEyelets',vents,{ck:'headColor',sh:0.55});
         const bs=CF?-1:1,zb=cz-bs*(hatRadius(Math.PI+CF,lvl+0.007*H)+0.0012*H);detail('AdjustmentBuckle',[block(0,lvl+0.007*H,zb,0.046,0.008,0.002)],{kind:'cloth',ck:'headColor',sh:0.8});detail('AdjustmentClasp',[block(0.010*H,lvl+0.007*H,zb-bs*0.0014*H,0.010,0.009,0.002)],{kind:'metal',c:'#9a9ea3',ck:null});
       }
-      if(hg==='bucket'){const lines=[],[arcK,atK]=brimAt(brimY,rimX,rimZ,rx*1.36,rz*1.38,false,'bucket');
+      if(hg==='bucket' && !HAT_KIT[S.hatPaint]){const lines=[],[arcK,atK]=brimAt(brimY,rimX,rimZ,rx*1.36,rz*1.38,false,'bucket');
         for(const t of [0.25,0.45,0.65,0.85])lines.push(line(Array.from({length:49},(_,j)=>{const p=atK(-arcK+2*arcK*j/48,t);return [p[0],p[1]+0.0007*H,p[2]];}),0.0005*H,true));
         lines.push(line(angs.map((a,i)=>{const r=crown.b0[i]+0.0005*H;return [Math.sin(a)*r,yb+0.006*H,cz+Math.cos(a)*r];}),0.0005*H,true));
         detail('HeadgearSeams',lines,stitch);}
@@ -5142,6 +5151,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
     if(S.headPatch&&hg!=='headphones'&&!['bunny','bunny_flop','cat'].includes(hg)){const q=surface(0,bandY+0.012*H,0.003*H);detail('HeadgearIDPatch',[block(...q,0.022,0.013,0.003)]);detail('HeadgearPatchMark',[block(q[0],q[1],q[2]+0.002*H,0.012,0.003,0.001)],{kind:'cloth',c:'#e4e0cf',ck:null});}
     if (!gs.length) gs = null;
     if (gs) { const g = merge(gs); rigid(g, 'Headgear', { kind, ck: 'headColor', double: true }); }
+    if (HAT_KIT[S.hatPaint]) paintedHat({ S, parts, H, hg, line, surface, detail, oval, block, bandY, crownY, lerp, lvl, hatRadius, cz });
   }
   if (S.faceMask === 'scba') { /* firefighter face mask: full-face lens, rubber seal, regulator and head straps */
     const caster = new SliceRaycaster(), skin = [skinMesh()], hairM = res.parts.filter(p => /^Hair/i.test(p.name || '')).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
