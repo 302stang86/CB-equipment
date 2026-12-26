@@ -12,10 +12,10 @@ You get `<item>_m.glb`, `<item>_f.glb` and an updated `items.json`.
 Base male and Base female are built in (`js/bases.js`).
 
 ## Catalog
-The Equipment tab lists all 233 items from the master catalog (`js/catalog.js`). Click one to put it on by itself with its name, slot, rarity and draft weight filled in, then press Save as equipment item.
-- ready (51): made from an existing model
+The Equipment tab lists all 321 items from the master catalog (`js/catalog.js`). Click one to put it on by itself with its name, slot, rarity and draft weight filled in, then press Save as equipment item.
+- ready (54): made from an existing model
 - needs detail (72): a stand-in from an existing model; it still needs its own features
-- not built yet (110): no button action until it is modeled
+- not built yet (195): no button action until it is modeled
 
 ## Not done yet
 - Rigid gear (backpacks, holsters, weapons, tools)
