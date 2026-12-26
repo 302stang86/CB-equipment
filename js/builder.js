@@ -141,7 +141,7 @@ const DEFAULTS = {
   bottomThigh: 1, bottomKnee: 1, bottomAnkle: 1, bottomDepth: 1, bottomFolds: 1, topLoose: 1, topFolds: 1, topTuck: 'auto',
   bottomFit: 'auto', bottomLength: 0, bottomWaist: 'auto', bottomCuff: 'auto', bottomBand: 'auto', bottomBlock: 'none', bottomBlockColor: '#34383c', bottomPocketScale: 1, bottomPocketShift: 0, bottomPocketFinish: 'auto', bottomStitch: false, bottomBootFit: 'auto', bottomReinforce: 'auto',
   bottom: 'none', bottomColor: '#2a3166', bottomPattern: 'solid', skirtLen: 1, bottomSplit: 'none', bottomColorB: '#e4a839', bottomBandWidth: 0.2, bottomFadeWidth: 0.7, mechSuit: 'none', mechArms: 'none', mechLegs: 'none', mechHead: 'none', mechHands: 'none', mechTorso: 'none', mechSuitColor: '#2b2e34', mechPlateColor: '#8d98a3', mechGlowColor: '#19e6ff',
-  topSplit: 'none', topColorB: '#f5f7ff', topCuffWidth: 0.16, topFadeWidth: 0.70, topZip: 'none', topPocket: 'none', zipColor: '#b8bcc4', bottomPockets: 'none', bottomZip: 'none', bottomStripe: 'none', stripeColor: '#f5f7ff', trimColor: '#d9b43a', gfxSrc: 'none', gfxPos: 'chestC', gfxSize: 16, gfxText: 'CREW', gfxColor: '#ffd23f', gfxColor2: '#17141c', clothDirt: 0, clothAge: 0, lensColor: '#ffb347', eyewearFinish: 'auto', eyewearOpacity: 85, shoes: 'none', shoeColor: '#ff7a2f', soleColor: '#f4f1de', laceColor: '#f5f7ff', gloves: 'none', gloveColor: '#2a2f3a',
+  topSplit: 'none', topColorB: '#f5f7ff', topCuffWidth: 0.16, topFadeWidth: 0.70, topZip: 'none', topPocket: 'none', zipColor: '#b8bcc4', bottomPockets: 'none', bottomZip: 'none', bottomStripe: 'none', stripeColor: '#f5f7ff', trimColor: '#d9b43a', gfxSrc: 'none', gfxPos: 'chestC', gfxSize: 16, gfxText: 'CREW', gfxColor: '#ffd23f', gfxColor2: '#17141c', clothDirt: 0, clothAge: 0, lensColor: '#ffb347', eyewearFinish: 'auto', eyewearOpacity: 85, shoes: 'none', shoeColor: '#ff7a2f', soleColor: '#f4f1de', laceColor: '#f5f7ff', shoePaint: 'none', gloves: 'none', gloveColor: '#2a2f3a',
   longGun: 'none', longCarry: 'hands', gunFinish: 'black', gunStance: 'ready', gunScale: 1, gunExport: true, pistol: 'none', pistolFinish: 'black', beltKit: 'none', pads: 'none', protection: 'none',
   kitPadKnees: false, kitPadElbows: false, kitPadColor: '#343844', kitPodBelt: false, kitChest: false, kitScale: 1, kitMatchPattern: false, kitMaskFit: 1, kitLens: 'amber', maskFilterColor: '#34383c',
   packStrapColor:'#363a39',packStrapWidth:1,packChest:true,packChestHeight:.75,packSize:1,packHardware:'#91999d',beltWidth:1,beltHeight:0,beltBuckle:'auto',beltHardware:'#a1a6a8',beltThigh:false,beltThighCount:2,beltThighHeight:.32,bootHeight:1,bootFit:1,bootSole:1,bootHardware:'#92999d',bootSock:false,bootSockColor:'#d2cfc2',
@@ -761,7 +761,7 @@ function mergeParts(parts) {
     const key = [
       spec.kind, spec.ck || spec.c, !!spec.double, !!spec.vc, spec.pk, spec.ck2,
       spec.sh, spec.fk, spec.fab, spec.decal, spec.garmentGraphic?.join('/'),
-      spec.tex === false, !!spec.cap, !!spec.locks, spec.fur, spec.op, spec.finish, spec.garmentLine
+      spec.paint, spec.tex === false, !!spec.cap, !!spec.locks, spec.fur, spec.op, spec.finish, spec.garmentLine
     ].join('|');
     if (!groups.has(key)) groups.set(key, { key, spec, geos: [] });
     groups.get(key).geos.push(geo);
@@ -4359,6 +4359,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
   }
   /* ---- footwear: lofted shoe last, sole, shaft and lace ribbons (rigid on the foot / shin) ---- */
   const SHD = { sneakers: { st: 0.012, shaft: 0.012, fab: 'plain', lace: 1 }, hightop: { st: 0.012, shaft: 0.05, fab: 'plain', lace: 1 }, boots: { st: 0.019, shaft: 0.08, fab: 'leather', lace: 1, heel: 1 }, kneeboot: { st: 0.019, shaft: -1, fab: 'leather', heel: 1 }, sandals: { st: 0.011, shaft: 0, fab: 'plain', strap: 1 }, hiking:{st:0.016,shaft:0.055,fab:'plain',lace:1,bands:0,detail:true}, expedition:{st:0.02,shaft:0.16,fab:'leather',lace:1,bands:1,detail:true}, combat:{st:0.021,shaft:0.115,fab:'leather',lace:1,bands:0,detail:true}, strapped:{st:0.022,shaft:0.18,fab:'leather',lace:0,bands:3,detail:true}, sidezip:{st:0.018,shaft:0.11,fab:'leather',lace:1,bands:0,detail:true}, workboot:{st:0.025,shaft:0.065,fab:'leather',lace:1,bands:0,detail:true}, fireboot:{st:0.027,shaft:0.19,fab:'leather',lace:0,bands:0,detail:true}, motorboot:{st:0.023,shaft:0.17,fab:'leather',lace:0,bands:2,detail:true}, tallboot:{st:0.018,shaft:-1,fab:'leather',lace:0,bands:1,detail:true}, western:{st:0.024,shaft:0.15,fab:'leather',lace:0,bands:0,detail:true}, gothboot:{st:0.035,shaft:0.15,fab:'leather',lace:1,bands:3,detail:true}, futureboot:{st:0.025,shaft:0.13,fab:'ripstop',lace:0,bands:2,detail:true} }[S.shoes];
+  if (SHD && PAINT_SHAPE[S.shoePaint]) Object.assign(SHD, PAINT_SHAPE[S.shoePaint]);
   if (SHD) {
     const nonIdx = g => { const n = g.toNonIndexed(); for (const kk of Object.keys(n.attributes)) if (kk !== 'position') n.deleteAttribute(kk); n.setIndex(Array.from({ length: n.attributes.position.count }, (_, q) => q)); return n; };
     const addW = (g, name, spec, bf) => { const n = g.attributes.position.count, pa = g.attributes.position.array, sI = new Uint16Array(n * 4), sW = new Float32Array(n * 4); for (let q = 0; q < n; q++) { sI[q * 4] = bf(pa[q * 3 + 1]); sW[q * 4] = 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(sI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sW, 4)); g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(wearCol(g), 3)); parts.push(Object.assign({ geo: finishTex(g, true), name }, spec)); };
@@ -4396,6 +4397,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
       let zmin = 9, zmax = -9, xmin = 9, xmax = -9, ymin = 9;
       for (let v = 0; v < NB; v++) if (dom(v) === fb) { fv.push(v); zmin = Math.min(zmin, P[v * 3 + 2]); zmax = Math.max(zmax, P[v * 3 + 2]); xmin = Math.min(xmin, P[v * 3]); xmax = Math.max(xmax, P[v * 3]); ymin = Math.min(ymin, P[v * 3 + 1]); }
       if (!fv.length) continue;
+      const paintFrom = parts.length;
       const bodyZmin = zmin, bodyZmax = zmax, footHalf = (xmax - xmin) / 2; zmax += 0.018 * H; zmin -= 0.012 * H; const cx = (xmin + xmax) / 2, dz = (zmax - zmin) / NS, sl = [];
       for (let q = 0; q <= NS; q++) { const zc = zmin + dz * q; let a = 9, b2 = -9, t = -9; for (const v of fv) if (Math.abs(P[v * 3 + 2] - zc) < dz * 0.75) { a = Math.min(a, P[v * 3]); b2 = Math.max(b2, P[v * 3]); t = Math.max(t, P[v * 3 + 1]); } sl.push({ z: zc, hw: b2 > a ? (b2 - a) / 2 : 0.003, t: t > -9 ? t : ymin + st + 0.004 * H }); }
       for (let pass = 0; pass < 2; pass++) for (let q = 1; q < NS; q++) { sl[q].hw = (sl[q - 1].hw + sl[q].hw * 2 + sl[q + 1].hw) / 4; sl[q].t = (sl[q - 1].t + sl[q].t * 2 + sl[q + 1].t) / 4; }
@@ -4603,6 +4605,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
         for (let q = 0; q < shaftRings.length; q += 1) { const R = shaftRings[q]; if (R.y < J[fb].y + 0.006 * H || !shows(R.y) || q % 2) continue; const r = []; for (const dy of [-0.0018 * H, 0.0018 * H]) { const ring = []; for (let k = 0; k <= 8; k++) { const t = -0.62 + 1.24 * k / 8; ring.push([R.px + (R.rxs + 0.0022 * H) * Math.sin(t), R.y + dy, R.pz + (R.rzs + 0.0022 * H) * Math.cos(t)]); } r.push(ring); } rib(r, { kind: 'cloth', ck: 'laceColor', fab: 'plain', double: true }, 'Laces'); }
       }
       if (SHD.strap) for (const u of [0.36, 0.5, 0.64]) { const q = Math.round(u * NS), r = []; for (const dq of [-1, 1]) { const ring = []; for (let k = 0; k <= 10; k++) { const p = upPt(q, 0.02 + (Math.PI - 0.04) * k / 10, -o * 0.82); p[1] = sbAt(q) + (p[1] - sbAt(q)) * 0.98; p[2] += dq * 0.0035 * H; ring.push(p); } r.push(ring); } rib(r, { kind: 'cloth', ck: 'shoeColor', fab: 'plain', double: true }, 'ShoeStraps'); }
+      if (PAINT_SHAPE[S.shoePaint]) paintedShoe({ S, parts, from: paintFrom, addW, upPt, rings: shaftRings, sl, NS, width, sbAt, soleOut, ymin, cx, s, fb, sb, bf, Y, sstepF });
     }
   }
   /* ---- gloves ---- */

@@ -288,6 +288,7 @@ let matCache = new Map(), toonGrad = null;
 function getToonGrad() { if (!toonGrad) { toonGrad = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.LuminanceFormat); toonGrad.minFilter = toonGrad.magFilter = THREE.NearestFilter; toonGrad.needsUpdate = true; } return toonGrad; }
 const forceOpaque = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( outgoingLight, 1.0 );'); }; m.customProgramCacheKey = () => 'opq'; return m; };
 function getMat(spec) {
+  if (spec.paint) return paintedMat(spec.paint);
   let kind = spec.kind, c = spec.ck ? state[spec.ck] : spec.c, rough, met;
   if (kind === 'hairmh') {
     const hk = ['hairmh', state.hairColor, !!spec.fadeCap, !!spec.cap, !!spec.locks, !!spec.double, spec.fk, state.hairBlend].join('|'); let hm = matCache.get(hk); if (hm) return hm;
