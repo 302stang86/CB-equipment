@@ -28,8 +28,10 @@ async function eqExportBody(sex, keys) {
     state = next; rebuild(false);
     applyPoseToBones(bones, lastRes.J, restPose(), [0, 0, 0]); resetHairMotion();
     let count = 0, tris = 0;
+    /* a hat on the male body carries the hair as it sits under that hat; the game hides the base hair */
+    const hatHair = sex === 'male' && next.headgear && next.headgear !== 'none';
     meshes.forEach(m => {
-      m.visible = keys.has(eqKey(m));
+      m.visible = keys.has(eqKey(m)) || (hatHair && /^Hair/.test(m.userData.spec.name));
       if (m.visible) { count++; tris += (m.geometry.index || m.geometry.attributes.position).count / 3; }
     });
     if (!count) throw new Error('None of the ticked parts exist on the ' + sex + ' body');
@@ -62,7 +64,7 @@ async function eqSaveItem() {
       files[sex] = file; triangles[sex] = out.tris;
     }
     const stats = Object.fromEntries(eqForm.stats.split(',').map(s => s.split('=').map(x => x.trim())).filter(p => p[0] && p[1] !== undefined && !isNaN(p[1])).map(p => [p[0], Number(p[1])]));
-    const item = { id, name: eqForm.name || id, slot: eqForm.slot, layer: eqForm.layer, rarity: eqForm.rarity, weight_lb: Number(eqForm.weight), stats,
+    const item = { id, name: eqForm.name || id, slot: eqForm.slot, layer: eqForm.layer, rarity: '', weight_lb: Number(eqForm.weight), stats,
       files, triangles };
     const items = eqRead('catalog', []).filter(x => x.id !== id); items.push(item);
     eqWrite('catalog', items); eqDownloadCatalog(items);
