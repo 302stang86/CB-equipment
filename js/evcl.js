@@ -1,6 +1,6 @@
 /* Equipment Visual Construction Library (EVCL) gear: rigid head and face items built to the written sizes.
    Sizes are inches on a 70 inch adult. Wearer's right is -x, the face looks toward +z. */
-const EVCL_PAINT = { charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
+const EVCL_PAINT = { charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', cream: '#c3b5a0|cloth', lime: '#b6d94b|gloss', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
 
 function buildEvcl(k) {
   const { S, H, B, parts, rigid, merge, lerp, cz, res, skinMesh, J, addSheet } = k, u = H / 70, id = S.evcl;
@@ -518,7 +518,7 @@ function buildEvcl(k) {
   }
 
   /* ---- group 5 (EVCL 17 to 20): chest rigs and shoulder guards ---- */
-  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator'].includes(id)) {
+  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator', 'stabilizer', 'medharness', 'powerpack', 'samplepack'].includes(id)) {
     const za = (J[2].z + J[3].z) / 2, ray = new THREE.Raycaster();
     const cast = (from, dir) => { ray.set(from, dir); return ray.intersectObjects(skin, false)[0]; };
     const topY = (x, z) => { const h = cast(V3(x, J[4].y + 6 * u, z), V3(0, -1, 0)); return h ? h.point.y : null; };
@@ -777,6 +777,105 @@ function buildEvcl(k) {
         add('EvclHarnessInvTab' + name, panel(F, rect(cx, cy + h / 2 - 1.1, .6, 1.1, .1), depth + .58, .1, 3, 4), 'leather', 2);
         add('EvclHarnessInvSnap' + name, [dot(F, cx, cy + h / 2 - 1.35, depth + .74, .17)], 'silver', 2); };
       pouch('Med', -4.0, belt + .2, 4.0, 3.0, 1.2); pouch('Side', 4.3, belt, 2.2, 2.8, .9);
+    }
+
+    /* ---- group 7 ---- */
+    /* shoulder straps over to the front and down the ribs */
+    const packStraps = (s, width, low) => ribbon(shoulder(s * 3.7, [[s * 4.6, low], [s * 4.1, -8.4], [s * 3.8, -5], [s * 3.7, -1.8]], [[s * 3.7, -1.8], [s * 3.4, -3.6], [s * 2.8, -5.4]], .34), width, .28);
+    /* the flat of the back a pack rests against */
+    const backPlane = (top, bot, w) => { let z = 1e9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 10; j++) z = Math.min(z, zb(lerp(-w / 2, w / 2, i / 8) * u, lerp(sy + bot * u, sy + top * u, j / 10), 0)); return z; };
+    const block = (x, y, z, w, h, d, c, bevel = .12) => plate(oct(w, h, c), d, [x * u, y, z], 0, bevel);
+
+    if (id === 'stabilizer') {
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('EvclHarnessStabStrap' + n, [ribbon(shoulder(s * 3.8, [[-s * 4.6, -11.2], [-s * 2.2, -9.6], [0, -8.0], [s * 2.2, -5.6], [s * 3.6, -3.2], [s * 3.8, -1.7]], [[s * 3.8, -1.7], [s * 2.1, -4.4], [0, -6.6], [-s * 2.2, -9.0], [-s * 4.5, -11.2]], .2 + (s > 0 ? .1 : 0)), 1.5, .2)], 'graphite', 2);
+        add('EvclHarnessStabPad' + n, [ribbon(shoulder(s * 3.8, [[s * 3.6, -3.8], [s * 3.8, -1.7]], [[s * 3.8, -1.7], [s * 2.9, -3.2]], .1), 2.2, .32)], 'black', 2);
+        add('EvclHarnessStabSlide' + n, [frameBuckle(F, s * 3.5, -3.0, .85, 1.8, .9, -s * .5), frameBuckle(Bk, s * 3.0, -3.6, .75, 1.8, .9, s * .6)], 'silver', 2);
+        add('EvclHarnessStabSide' + n, [ribbon(sideStrap(s, -11.2, .2), 1.5, .2)], 'graphite', 2); }
+      add('EvclHarnessStabBand', [across(F, -5.2, 5.2, -11.2, .24, 1.5, .2), across(Bk, -5.2, 5.2, -11.2, .24, 1.4, .2)], 'graphite', 2);
+      add('EvclHarnessStabClasp', [frameBuckle(F, -3.7, -11.2, .75, 1.8, 1.7)], 'silver', 2);
+      add('EvclHarnessStabRear', panel(Bk, rect(0, -6.8, 3.0, 5.0, .7), .55, .25, 8, 10), 'charcoal', 2);
+      add('EvclHarnessStabRearSlots', [-1, 0, 1].flatMap(i => panel(Bk, rect(0, -6.8 + i * 1.1, 1.7, .45, .1), .82, .08, 4, 2)), 'black', 2);
+      /* the shielded cassette on the wearer's left, 4.5 by 3.5 and 1.0 deep */
+      const cx = 2.9, cy = -7.8;
+      add('EvclHarnessStabCase', panel(F, [[cx - 1.9, cy + 1.75], [cx + 2.25, cy + 1.75], [cx + 2.25, cy - .8], [cx + 1.3, cy - 1.75], [cx - 2.25, cy - 1.75], [cx - 2.25, cy + 1.0]], .42, .85, 10, 10), 'charcoal', 2);
+      add('EvclHarnessStabRibs', [.95, .05, -.85].map(d => ribbon(trace(F, [[cx - 2.05, cy + d], [cx - .9, cy + d], [cx + .35, cy + d]], 1.34), .55, .28)), 'silver', 2);
+      add('EvclHarnessStabGuard', [ribbon(trace(F, [[cx - .5, cy + 1.6], [cx + 1.4, cy + 1.55], [cx + 1.75, cy + .9], [cx + 1.0, cy - .2], [cx + .9, cy - 1.5]], 1.45), .6, .24)], 'silverPaint', 2);
+      add('EvclHarnessStabStatus', [1.45, 1.95].flatMap(x => panel(F, rect(cx + x - .25, cy - .9, .25, .55, .05), 1.3, .1, 2, 3)), 'lime', 2);
+      add('EvclHarnessStabScrews', [[-1.9, 1.35], [1.9, 1.35], [1.0, -1.35], [-1.9, -1.35]].map(([x, y]) => dot(F, cx + x, cy + y, 1.34, .13)), 'silver', 2);
+    }
+
+    if (id === 'medharness') {
+      const belt = -11.4;
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('EvclHarnessMedWeb' + n, [ribbon(shoulder(s * 3.6, [[s * 3.4, belt], [s * 3.5, -8], [s * 3.6, -4.5], [s * 3.6, -1.8]], [[s * 3.6, -1.8], [s * 2.4, -4.0], [.0 + s * .5, -6.6], [-s * 1.6, -9.0], [-s * 2.8, belt]], .22 + (s > 0 ? .08 : 0)), 1.8, .2)], 'cream', 2);
+        add('EvclHarnessMedUnder' + n, [ribbon(shoulder(s * 3.6, [[s * 3.5, -4.4], [s * 3.6, -1.8]], [[s * 3.6, -1.8], [s * 2.6, -3.6]], .08), 2.3, .12)], 'sage', 2);
+        add('EvclHarnessMedSlide' + n, [frameBuckle(F, s * 3.55, -3.4, .72, 2.0, 1.1, -s * .1)], 'silver', 2);
+        add('EvclHarnessMedRing' + n, [frameBuckle(F, s * 4.7, -6.2, .72, 1.0, 1.0)], 'silver', 2);
+        add('EvclHarnessMedSide' + n, [ribbon(sideStrap(s, belt, .2), 1.5, .2)], 'cream', 2);
+        add('EvclHarnessMedPouch' + n, panel(F, rect(s * 4.45, belt - .2, 2.5, 3.0, .5), .45, 1.1, 8, 8), 'sage', 2);
+        add('EvclHarnessMedPouchFlap' + n, panel(F, rect(s * 4.45, belt + .75, 2.6, 1.15, .3), 1.55, .18, 8, 4), 'sageDark', 2);
+        add('EvclHarnessMedPouchSnap' + n, [dot(F, s * 4.45, belt + .4, 1.8, .18)], 'silver', 2);
+        add('EvclHarnessMedLoop' + n, [ribbon(trace(Bk, [[s * 4.0, belt - .5], [s * 4.3, belt - 1.6], [s * 3.6, belt - 1.8], [s * 3.1, belt - .9]], .35), .25, .2)], 'silver', 2); }
+      add('EvclHarnessMedBand', [across(F, -4.8, 4.8, belt, .26, 1.5, .2), across(Bk, -5.0, 5.0, belt, .26, 1.5, .2)], 'cream', 2);
+      add('EvclHarnessMedSternum', [across(F, -3.4, 3.4, -6.4, .45, .8, .15)], 'cream', 2);
+      add('EvclHarnessMedClip', [frameBuckle(F, .3, -6.4, .75, 1.7, 1.2)], 'charcoal', 2);
+      add('EvclHarnessMedPack', panel(F, rect(0, belt - .2, 4.5, 4.0, .7), .5, 1.5, 12, 12), 'rust', 2);
+      add('EvclHarnessMedPackFlap', panel(F, rect(0, belt + .95, 4.7, 1.75, .4), 2.0, .2, 12, 6), 'rustDeep', 2);
+      add('EvclHarnessMedPackClasps', [-1.2, 1.2].flatMap(x => [panel(F, rect(x, belt - .15, .65, 1.2, .1), 2.22, .14, 3, 4)].flat()), 'silver', 2);
+      add('EvclHarnessMedPanel', panel(Bk, [[-2.0, -5.0], [2.0, -5.0], [1.1, -10.8], [-1.1, -10.8]], .12, .12), 'sage', 2);
+      add('EvclHarnessMedHandle', [ribbon(trace(Bk, [[-1.75, -5.4], [-1.45, -4.55], [0, -4.3], [1.45, -4.55], [1.75, -5.4]], .85), .9, .22)], 'cream', 2);
+    }
+
+    if (id === 'powerpack') {
+      const bot = nb + 3.0, top = bot + 15, mid = sy + (bot + 7.5) * u, face = backPlane(top, bot, 12) - .6 * u, zc = face - 2.5 * u, rear = face - 5 * u;
+      add('PackEvclPowerBody', [block(0, mid, zc, 11.2, 15, 4.4, 2.0, .5)], 'slateDark', 2);
+      add('PackEvclPowerFrame', [block(0, mid, zc, 12, 13.2, 2.2, 1.6, .3)], 'charcoal', 2);
+      add('PackEvclPowerLid', [block(0, mid + .4 * u, rear - .1 * u, 6, 7, .8, .9, .2)], 'charcoal', 2);
+      const fins = [];
+      for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) fins.push(block(s * (3.55 + i * .42), mid - .2 * u, rear - .25 * u, .24, 9.0 - (i === 4 ? 1.2 : 0), .9, .08, .06));
+        for (let i = 0; i < 6; i++) fins.push(block(s * 6.05, mid + (3.6 - i * 1.4) * u, zc, .45, .6, 3.4, .1, .08)); }
+      for (let i = 0; i < 9; i++) fins.push(block(-2.6 + i * .65, mid - 5.2 * u, rear - .25 * u, .34, 3.0, .9, .1, .07));
+      add('PackEvclPowerFins', fins, 'silverPaint', 2);
+      add('PackEvclPowerWindowFrame', [block(0, mid + 5.6 * u, rear - .2 * u, 3.0, 1.9, .7, .45, .15)], 'silverPaint', 2);
+      add('PackEvclPowerWindow', [block(0, mid + 5.6 * u, rear - .52 * u, 2.0, 1.0, .25, .25, .06)], 'amberGlass', 2);
+      add('PackEvclPowerCoils', [-.55, 0, .55].map(x => block(x, mid + 5.6 * u, rear - .68 * u, .16, .8, .1, .03, .02)), 'ochrePaint', 2);
+      add('PackEvclPowerLidPins', [[-2.4, 3.3], [2.4, 3.3], [-2.4, -2.5], [2.4, -2.5]].map(([x, y]) => rivet([x * u, mid + y * u, rear - .55 * u], .22)), 'silverPaint', 2);
+      add('PackEvclPowerHandle', [can([-1.6 * u, mid + 8.3 * u, zc], [1.6 * u, mid + 8.3 * u, zc], .3, 12), can([-1.6 * u, mid + 7.3 * u, zc], [-1.6 * u, mid + 8.45 * u, zc], .28, 12), can([1.6 * u, mid + 7.3 * u, zc], [1.6 * u, mid + 8.45 * u, zc], .28, 12)], 'charcoal', 2);
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('PackHarnessEvclPower' + n, [packStraps(s, 2.2, -11.2), ribbon(sideStrap(s, -11.2, .25), 1.1, .18)], 'black', 2);
+        add('PackHarnessEvclPowerSlide' + n, [frameBuckle(F, s * 3.75, -4.2, .9, 2.4, 1.0), frameBuckle(F, s * 4.35, -9.8, .9, 2.2, 1.5, s * .15)], 'ochre', 2); }
+      add('PackHarnessEvclPowerSternum', [across(F, -3.6, 3.6, -7.0, .5, .8, .15)], 'black', 2);
+      add('PackHarnessEvclPowerClip', [frameBuckle(F, 0, -7.0, .8, 1.3, 1.2)], 'ochre', 2);
+    }
+
+    if (id === 'samplepack') {
+      const bot = nb + 2.2, top = bot + 15, mid = sy + (bot + 7.5) * u, face = backPlane(top, bot, 12) - .6 * u, zc = face - 2.25 * u, rear = face - 4.5 * u;
+      add('PackEvclSampleBody', [block(0, mid, zc, 12, 15, 4.5, 2.2, .7)], 'slateDark', 2);
+      add('PackEvclSampleShields', [-1, 1].map(s => block(s * 4.1, mid - .4 * u, rear - .08 * u, 3.0, 10, .45, .7, .15)), 'silverPaint', 2);
+      const glass = [], caps = [], bands = [];
+      for (const s of [-1, 1]) { const x = s * 4.1 * u, z = rear - 1.45 * u, y0 = mid - 4.65 * u, y1 = mid + 3.85 * u;
+        glass.push(can([x, y0 + .9 * u, z], [x, y1 - .9 * u, z], 1.05));
+        caps.push(can([x, y0, z], [x, y0 + 1.0 * u, z], 1.2), can([x, y1 - 1.0 * u, z], [x, y1, z], 1.2), can([x, y1, z], [x, y1 + .35 * u, z], .7));
+        for (const y of [y0 + 2.6 * u, y1 - 2.6 * u]) bands.push(can([x, y - .3 * u, z], [x, y + .3 * u, z], 1.14)); }
+      add('PackEvclSampleGlass', glass, 'amberGlass', 2);
+      add('PackEvclSampleCaps', caps, 'silver', 2);
+      add('PackEvclSampleBands', bands, 'khaki', 2);
+      add('PackEvclSampleFlap', [block(0, mid + .2 * u, rear - .2 * u, 5, 8, .75, .9, .25)], 'sand', 2);
+      add('PackEvclSampleLid', [block(0, mid + 6.3 * u, zc - .1 * u, 10.4, 3.0, 5.2, .9, .35)], 'sand', 2);
+      add('PackEvclSampleBase', [block(0, mid - 6.4 * u, zc - .1 * u, 11.4, 2.2, 5.0, .7, .35)], 'khaki', 2);
+      add('PackEvclSampleSnaps', [[-3.2, 5.6], [3.2, 5.6], [-1.5, -2.9], [1.5, -2.9]].map(([x, y]) => rivet([x * u, mid + y * u, rear - (Math.abs(y) > 5 ? .95 : .65) * u], .42)), 'silver', 2);
+      add('PackEvclSampleHandle', [can([-1.5 * u, mid + 8.5 * u, zc], [1.5 * u, mid + 8.5 * u, zc], .3, 12), can([-1.5 * u, mid + 7.4 * u, zc], [-1.5 * u, mid + 8.65 * u, zc], .28, 12), can([1.5 * u, mid + 7.4 * u, zc], [1.5 * u, mid + 8.65 * u, zc], .28, 12)], 'charcoal', 2);
+      const belt = nb + 1.6;
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('PackHarnessEvclSample' + n, [packStraps(s, 2.0, -10.6)], 'khakiStrap', 2);
+        add('PackHarnessEvclSampleLower' + n, [ribbon(sideStrap(s, -10.6, .25), 1.1, .18)], 'black', 2);
+        add('PackHarnessEvclSampleSlide' + n, [frameBuckle(F, s * 3.75, -4.4, .9, 2.2, 1.0), frameBuckle(F, s * 4.3, -9.2, .9, 2.0, 1.2, s * .15)], 'ochre', 2);
+        add('PackHarnessEvclSampleBelt' + n, [ribbon(sideStrap(s, belt, .3), 1.8, .35)], 'khakiStrap', 2); }
+      add('PackHarnessEvclSampleBeltFront', [across(F, -5.0, 5.0, belt, .3, 1.8, .3)], 'black', 2);
+      add('PackHarnessEvclSampleBuckle', [frameBuckle(F, 0, belt, 1.0, 1.9, 1.5)], 'ochre', 2);
+      add('PackHarnessEvclSampleSternum', [across(F, -3.6, 3.6, -6.8, .5, .8, .15)], 'black', 2);
+      add('PackHarnessEvclSampleClip', [frameBuckle(F, 0, -6.8, .8, 1.3, 1.2)], 'ochre', 2);
     }
   }
 
