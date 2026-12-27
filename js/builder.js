@@ -5168,6 +5168,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
     if (gs) { const g = merge(gs); rigid(g, 'Headgear', { kind, ck: 'headColor', double: true }); }
     if (HAT_KIT[S.hatPaint]) paintedHat({ S, parts, H, hg, line, surface, detail, oval, block, bandY, crownY, lerp, lvl, hatRadius, cz });
   }
+  if (S.faceMask === 'pf') buildFaceMask({ S, H, parts, rigid, cz: (B.headZ0 + B.headZ1) / 2 - 0.004 * H, eyeYc, skinGeo: res.parts[0].geo });
   if (S.faceMask === 'scba') { /* firefighter face mask: full-face lens, rubber seal, regulator and head straps */
     const caster = new SliceRaycaster(), skin = [skinMesh()], hairM = res.parts.filter(p => /^Hair/i.test(p.name || '')).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
     const reachAt = (a, y, list) => { const R = 0.4 * H, dx = Math.sin(a), dz = Math.cos(a); caster.set(new THREE.Vector3(dx * R, y, cz + dz * R), new THREE.Vector3(-dx, 0, -dz)); const hit = caster.intersectObjects(list, false)[0]; return hit ? R - hit.distance : 0; };
