@@ -1,6 +1,6 @@
 /* Equipment Visual Construction Library (EVCL) gear: rigid head and face items built to the written sizes.
    Sizes are inches on a 70 inch adult. Wearer's right is -x, the face looks toward +z. */
-const EVCL_PAINT = { charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber' };
+const EVCL_PAINT = { charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
 
 function buildEvcl(k) {
   const { S, H, B, parts, rigid, merge, lerp, cz, res, skinMesh, J, addSheet } = k, u = H / 70, id = S.evcl;
@@ -238,6 +238,99 @@ function buildEvcl(k) {
       return { box: (pts, depth, x = 0, y = 0, z = 0, bevel = .06, holes = []) => put(plate(pts, depth, [x * u, y * u, z * u], 0, bevel, 0, holes)), dot: (x, y, z, r = .1) => put(rivet([x * u, y * u, z * u], r)) }; };
     return { bi, band, frame, at3, dt }; };
   const buckle = (F, w = .62, h = .9) => [F.box(oct(w, h, .1), .16, 0, 0, 0, .04, [oct(w * .55, h * .6, .06).reverse()]), F.box(oct(.1, h * .7, .03), .2)];
+
+  /* ---- hand and wrist group (EVCL 09 to 12) ---- */
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  /* a closed tube round the forearm from t0 to t1 (0 elbow, 1 wrist), following its taper */
+  const sleeve = (A, t0, t1, o, thick = .1, rows = 14) => [
+    sheet(40, rows, (s, q) => A.at3(lerp(t0, t1, q), s * 2 * Math.PI, o + thick)),
+    ...[t0, t1].map((t, i) => sheet(40, 1, (s, q) => A.at3(t, s * 2 * Math.PI, o + (i ? 1 - q : q) * thick)))];
+  /* the gloved hand: which way it points, which way its back faces, and its surface */
+  const handOf = left => { const bi = left ? 8 : 12, side = left ? 1 : -1, w = V(J[bi].x, J[bi].y, J[bi].z), e = V(J[bi - 1].x, J[bi - 1].y, J[bi - 1].z), d = w.clone().sub(e).normalize();
+    const gl = parts.filter(p => /^Gloves/.test(p.name || '') && p.geo).map(p => p.geo), pts = [];
+    for (const g of gl) { const a = g.attributes.position.array; for (let i = 0; i < a.length; i += 3) { const v = V3(a[i], a[i + 1], a[i + 2]); if (v.x * side > 0 && v.clone().sub(w).dot(d) > 0) pts.push(v); } }
+    let len = 0; for (const v of pts) len = Math.max(len, v.clone().sub(w).dot(d));
+    /* across the knuckles the hand is widest; its back is at right angles to that */
+    const up = V(0, 1, 0).addScaledVector(d, -d.y).normalize(), fw = d.clone().cross(up).normalize(), mid = pts.filter(v => Math.abs(v.clone().sub(w).dot(d) / len - .42) < .08);
+    let best = 0, span = 1e9; for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI, n = up.clone().multiplyScalar(Math.cos(a)).addScaledVector(fw, Math.sin(a)); let lo = 1e9, hi = -1e9; for (const v of mid) { const q = v.dot(n); lo = Math.min(lo, q); hi = Math.max(hi, q); } if (hi - lo < span) { span = hi - lo; best = a; } }
+    const N = up.clone().multiplyScalar(Math.cos(best)).addScaledVector(fw, Math.sin(best)).normalize(); if (N.y < 0) N.negate();
+    const Y = d.clone().negate(), X = Y.clone().cross(N).normalize(), meshes = gl.map(g => new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))), ray = new THREE.Raycaster();
+    /* the middle of the hand at a distance along it */
+    const centre = f => { const near = mid.length ? pts.filter(v => Math.abs(v.clone().sub(w).dot(d) / len - f) < .06) : pts; let lx = 1e9, hx = -1e9, ln = 1e9, hn = -1e9; for (const v of near) { const q = v.clone().sub(w), x = q.dot(X), n = q.dot(N); lx = Math.min(lx, x); hx = Math.max(hx, x); ln = Math.min(ln, n); hn = Math.max(hn, n); } return { c: w.clone().addScaledVector(d, len * f).addScaledVector(X, (lx + hx) / 2).addScaledVector(N, (ln + hn) / 2), wide: hx - lx, thick: hn - ln }; };
+    /* a frame on the back (dir 1) or palm (dir -1) of the hand */
+    const frame = (f, dir = 1, lift = .1) => { const { c, thick } = centre(f), Z = N.clone().multiplyScalar(dir), Xf = Y.clone().cross(Z).normalize(); ray.set(c.clone().addScaledVector(Z, 4 * u), Z.clone().negate()); const h = ray.intersectObjects(meshes, false)[0]; const r = h ? 4 * u - h.distance : thick / 2;
+      const M = new THREE.Matrix4().makeBasis(Xf, Y, Z).setPosition(c.addScaledVector(Z, r + lift * u)), put = g => { g.applyMatrix4(M); return g; };
+      return { box: (p, depth, x = 0, y = 0, z = 0, bevel = .06, holes = []) => put(plate(p, depth, [x * u, y * u, z * u], 0, bevel, 0, holes)), dot: (x, y, z, r = .1) => put(rivet([x * u, y * u, z * u], r)) }; };
+    return { bi, frame, centre, len }; };
+
+  if (id === 'bracers') {
+    for (const [left, n] of [[true, 'L'], [false, 'R']]) {
+      const A = forearm(left), bone = A.bi, t1 = 1 - A.dt(1.0), t0 = t1 - A.dt(5.3), mid = (t0 + t1) / 2;
+      add('EvclBracerSleeve' + n, sleeve(A, t0, t1, .02), 'charcoal', bone);
+      add('EvclBracerCuffs' + n, [...A.band(t0 + A.dt(.22), .42, .1), ...A.band(t1 - A.dt(.22), .42, .1)], 'black', bone);
+      for (const [q, k] of [[mid - A.dt(1.25), 'A'], [mid + A.dt(1.25), 'B']]) {
+        add('EvclBracerStrap' + k + n, A.band(q, .75, .14), 'leather', bone);
+        add('EvclBracerBuckle' + k + n, buckle(A.frame(q, Math.PI, .34), .72, .9), 'ochre', bone); }
+      const F = A.frame(mid, 0, .42, -.07);
+      add('EvclBracerPlate' + n, [F.box(oct(2.0, 4.0, .55), .42, 0, 0, 0, .1)], 'sage', bone);
+      add('EvclBracerCover' + n, [F.box(oct(1.05, 2.4, .2), .26, 0, -.3, .3, .07)], 'silverPaint', bone);
+      add('EvclBracerHinge' + n, [F.box(oct(1.15, .42, .2), .34, 0, 1.08, .36, .12), F.dot(-.68, 1.08, .34, .17), F.dot(.68, 1.08, .34, .17)], 'silver', bone);
+      add('EvclBracerSlits' + n, [-1.15, -.78].map(y => F.box([[-.3, -.14], [-.2, -.2], [.3, .12], [.2, .18]], .05, 0, y, .44, .008)), 'black', bone);
+      add('EvclBracerPins' + n, [[-.7, 1.65], [.7, 1.65], [-.7, -1.65], [.7, -1.65]].map(([x, y]) => F.dot(x, y, .2, .1)), 'silver', bone);
+    }
+  }
+
+  if (id === 'impact') {
+    for (const [left, n] of [[true, 'L'], [false, 'R']]) {
+      const A = forearm(left), H2 = handOf(left), t = 1 - A.dt(1.05), bone = A.bi;
+      add('EvclImpactShell' + n, sleeve(A, t - A.dt(.8), t + A.dt(.8), .08, .3, 4), 'rust', bone);
+      add('EvclImpactShellRims' + n, [...A.band(t - A.dt(.82), .22, .34), ...A.band(t + A.dt(.82), .22, .34)], 'charcoal', bone);
+      const F = A.frame(t, 0, .62);
+      add('EvclImpactPistonBed' + n, [F.box(oct(.95, 1.75, .2), .3, 0, 0, -.08)], 'charcoal', bone);
+      add('EvclImpactPiston' + n, [F.box(oct(.45, 1.4, .2), .42, 0, 0, .18, .16)], 'silver', bone);
+      add('EvclImpactPistonRings' + n, [-.55, .1, .55].map(y => F.box(oct(.6, .16, .05), .5, 0, y, .18, .05)), 'black', bone);
+      add('EvclImpactClosure' + n, buckle(A.frame(t, Math.PI, .5), .75, 1.0), 'silver', bone);
+      /* knuckle plate, 3.1 by 1.0 at adult hand width */
+      const wide = Math.min(3.1, H2.centre(.44).wide / u * .96), K = H2.frame(.42, 1, .12);
+      add('EvclImpactPlate' + n, [K.box(oct(wide, 1.0, .28), .35, 0, 0, 0, .1)], 'rust', H2.bi);
+      add('EvclImpactPlatePins' + n, [-1, 1].map(s => K.dot(s * (wide / 2 - .28), .05, .2, .14)), 'silver', H2.bi);
+      const K2 = H2.frame(.56, 1, .08), step = wide / 4;
+      add('EvclImpactKnuckles' + n, [0, 1, 2, 3].map(i => K2.box(oct(step * .84, .72, .2), .34, (i - 1.5) * step, 0, 0, .14)), 'silver', H2.bi);
+      add('EvclImpactPalm' + n, [H2.frame(.3, -1, .02).box(oct(Math.min(2.7, wide * .9), 2.1, .5), .12, 0, 0, 0, .04)], 'black', H2.bi);
+    }
+  }
+
+  if (id === 'shield') {
+    const A = forearm(true), bone = A.bi, t1 = 1 - A.dt(1.0), t0 = t1 - A.dt(4.2), mid = (t0 + t1) / 2;
+    add('EvclShieldCuff', sleeve(A, t0, t1, .03, .16), 'charcoal', bone);
+    add('EvclShieldRims', [...A.band(t0 + A.dt(.25), .5, .18), ...A.band(t1 - A.dt(.25), .5, .18)], 'slateDark', bone);
+    add('EvclShieldStrap', A.band(mid, 1.2, .2), 'leather', bone);
+    add('EvclShieldTabs', [mid - A.dt(1.1), mid + A.dt(1.1)].flatMap(q => buckle(A.frame(q, Math.PI, .32), .7, .7)), 'silver', bone);
+    const F = A.frame(mid, 0, .4, -.05);
+    add('EvclShieldHousing', [F.box(oct(2.05, 3.2, .55), .34, 0, 0, 0, .12)], 'slate', bone);
+    add('EvclShieldBezel', [F.box(oct(1.86, 2.96, .58), .22, 0, 0, .2, .08, [oct(1.7, 2.8, .56).reverse()])], 'slateDark', bone);
+    add('EvclShieldFacetA', [F.box([[-.85, .5], [-.3, 1.4], [.3, 1.4], [.85, .9], [-.85, .42]], .22, 0, 0, .2, .07)], 'tealLight', bone);
+    add('EvclShieldFacetB', [F.box([[-.85, .34], [.85, .82], [.85, -.5], [-.85, -.98]], .2, 0, 0, .2, .07)], 'teal', bone);
+    add('EvclShieldFacetC', [F.box([[-.85, -1.06], [.85, -.58], [.85, -.9], [.3, -1.4], [-.3, -1.4], [-.85, -.95]], .22, 0, 0, .2, .07)], 'tealLight', bone);
+    add('EvclShieldCorners', [[-.68, 1.34], [.68, 1.34], [-.68, -1.34], [.68, -1.34]].map(([x, y]) => F.dot(x, y, .2, .11)), 'silver', bone);
+  }
+
+  if (id === 'wraps') {
+    for (const [left, n] of [[true, 'L'], [false, 'R']]) {
+      const A = forearm(left), bone = A.bi, t1 = 1 - A.dt(.5), t0 = t1 - A.dt(5.0), H2 = handOf(left);
+      add('EvclWrapBase' + n, sleeve(A, t0, t1, .01, .06), 'wrapDark', bone);
+      for (let i = 0; i < 5; i++) {
+        const tc = t0 + A.dt(.5 + i), lean = i % 2 ? -.38 : .38, P = (s, q, o) => A.at3(clamp(tc + A.dt(lean * Math.sin(s * 2 * Math.PI + i) + (q - .5) * .9), t0, t1), s * 2 * Math.PI, o);
+        add('EvclWrapBand' + i + n, [sheet(40, 2, (s, q) => P(s, q, .17 + .016 * i)), sheet(40, 1, (s, q) => P(s, 0, .06 + q * (.11 + .016 * i))), sheet(40, 1, (s, q) => P(s, 1, .17 + .016 * i - q * (.11 + .016 * i)))], i % 2 ? 'sage' : 'wrap', bone); }
+      const F = A.frame((t0 + t1) / 2, 0, .28, -.07);
+      add('EvclWrapStrip' + n, [F.box(oct(.7, 3.0, .22), .14, 0, 0, 0, .04)], 'slateDark', bone);
+      add('EvclWrapStripSlots' + n, [-.9, 0, .9].map(y => F.box(oct(.34, .5, .1), .05, 0, y, .09, .008)), 'black', bone);
+      add('EvclWrapStripPins' + n, [-1.3, 1.3].map(y => F.dot(0, y, .08, .11)), 'silver', bone);
+      add('EvclWrapWrist' + n, A.band(t1, .5, .1), 'charcoal', bone);
+      add('EvclWrapBack' + n, [H2.frame(.28, 1, .03).box(oct(2.0, 1.5, .4), .14, 0, 0, 0, .04)], 'slateDark', H2.bi);
+      add('EvclWrapPalm' + n, [H2.frame(.3, -1, .02).box(oct(2.3, 1.7, .45), .1, 0, 0, 0, .03)], 'slate', H2.bi);
+    }
+  }
 
   if (id === 'terminal') {
     const A = forearm(true), t = .6, bone = A.bi;
