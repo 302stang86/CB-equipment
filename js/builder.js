@@ -3299,13 +3299,13 @@ if (S.top === 'turnout') { const ax = [6, 7, 8].map(j => Math.abs(J[j].x)); for 
       /* the top loops hug the waist (0.004 m off the body); the lower skirt opens out to the hips over the next few rows */
       const m = sstepF(0.02, 0.2, s), lerpV = (p, q) => p + (q - p) * m; rows.push({ s, y, e: { xm: lerpV(W0.xm, run.xm), zf: lerpV(W0.zf, run.zf), zb: lerpV(W0.zb, run.zb) } }); }
     const NB2 = 96, rings = [], wI = [], wW = [], colS = [], flareK = mini ? 0.14 : 0.17;
-    rows.forEach((rw, i) => { const s = rw.s, fl = 1 + flareK * Math.pow(Math.max(0, s - 0.08) / 0.92, 0.85), amp = (mini ? 0.045 : 0.03) * sstepF(0.1, 0.4, s), ring = [], cz = (rw.e.zf + rw.e.zb) / 2;
+    rows.forEach((rw, i) => { const s = rw.s, fl = 1 + (S.print === 'sk01' ? .03 : flareK) * Math.pow(Math.max(0, s - 0.08) / 0.92, 0.85), SK = /^sk/.test(S.print || ''), amp = (SK ? 0 : mini ? 0.045 : 0.03) * sstepF(0.1, 0.4, s), ring = [], cz = (rw.e.zf + rw.e.zb) / 2;
       /* body surface radius around this ring (widest skin point in each direction, from the torso, pelvis and thighs), so the fabric always sits outside the skin */
       rw.bt = new Float32Array(NB2); for (let v = 0; v < NB; v++) { const b = dom(v); if (b > 2 && !LEG.has(b)) continue; if (P[v * 3 + 1] > rw.y + 0.01 * H || P[v * 3 + 1] < rw.y - 0.04 * H) continue;
         const dx = P[v * 3], dz = P[v * 3 + 2] - cz, a = Math.atan2(dx, dz), bi = ((Math.round((a < 0 ? a + Math.PI * 2 : a) / (Math.PI * 2) * NB2) % NB2) + NB2) % NB2, r = Math.hypot(dx, dz); if (r > rw.bt[bi]) rw.bt[bi] = r; }
       { const c0 = rw.bt.slice(); for (let q = 0; q < NB2; q++) rw.bt[q] = Math.max(c0[q], c0[(q + 1) % NB2], c0[(q + NB2 - 1) % NB2]); }
       const band = s < 0.12 ? 0 : 1, off = hug + (1 - sstepF(0, 0.2, s)) * 0 + sstepF(0.1, 0.3, s) * 0.006 * H;
-      for (let j = 0; j <= NA2; j++) { const th = (j % NA2) / NA2 * Math.PI * 2, sx = Math.sin(th), cs = Math.cos(th), rx = rw.e.xm + off, rz = (cs > 0 ? rw.e.zf - cz : cz - rw.e.zb) + off;
+      for (let j = 0; j <= NA2; j++) { let th = (j % NA2) / NA2 * Math.PI * 2; if (S.print === 'sk01') { const d = j - (NA2 / 4 + .5), g = sstepF(.42, 1, s) * .17 * Math.exp(-Math.abs(d) / 9); if (Math.abs(d) < 40) th += Math.sign(d) * g; } const sx = Math.sin(th), cs = Math.cos(th), rx = rw.e.xm + off, rz = (cs > 0 ? rw.e.zf - cz : cz - rw.e.zb) + off;
         const wave = Math.abs(((th / (Math.PI * 2) * PLEAT) % 1) * 2 - 1), pl = 1 + amp * (wave - 0.5) * 2;
         /* extra room over the front thighs so a raised knee pushes the fabric forward instead of cutting through it */
         const fwd = cs > 0 ? 0.025 * k * sstepF(0.12, 0.55, s) * Math.pow(cs, 1.2) : 0;
@@ -3335,6 +3335,7 @@ if (S.top === 'turnout') { const ax = [6, 7, 8].map(j => Math.abs(J[j].x)); for 
     g.setAttribute('skinIndex', new THREE.BufferAttribute(sI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sW, 4)); g.computeVertexNormals();
     const wc = wearCol(g); for (let q = 0; q < n; q++) for (let c = 0; c < 3; c++) cs2[q * 3 + c] = wc[q * 3 + c] * colS[q]; g.setAttribute('color', new THREE.Float32BufferAttribute(cs2, 3));
     parts.push({ geo: finishTex(g, true), name: 'Bottom', kind: 'cloth', ck: 'bottomColor', double: true, pk: 'bottomPattern', ck2: 'bottomColor2', fk: 'bottomFabric', fab: 'plain' });
+    if (/^sk/.test(S.print || '')) skirtWear({ S, H, J, parts, rings, rows, wI, wW, MW, NA2, part: parts[parts.length - 1] });
   }
   /* ---- robot kit: a dark ribbed undersuit plus separate rigid armor plates, each weighted 100% to one bone so the metal never bends like cloth ---- */
   if (S.mechSuit === 'on' || S.mechArms === 'on' || S.mechLegs === 'on' || S.mechHands === 'on' || S.mechTorso === 'on' || (S.mechHead && S.mechHead !== 'none')) {

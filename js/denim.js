@@ -19,20 +19,22 @@ const DENIM_ITEMS = {
   dn15: DN(cutp(6.1, 6.6, 7.0, { depth: .82, big: .6, hem: .9 }), { chaos: .76, vein: 1, pocket: [2.6, 5.6] }),
   dn16: DN(cutp(3.8, 3.15, 2.9, { big: .18, hem: 2.8 }), { ribs: 1, cargo: 1, angles: 1, pocket: [1.9, 4.0], stitch: '#8d8f7c' }),
   dn17: DN(cutp(4.6, 5.1, 6.1, { depth: .86, big: .3, hem: 1.0 }), { high: 1, corset: 1, seams: 1, pocket: [2.0, 4.4] }),
+  lx05: DN(cutp(4.7, 5.0, 5.5, { depth: .9, big: 0, hem: 1.6 }), { high: 1, corset: 1, stitch: '#c79a3e', plain: 1, hakama: 1 }),
+  lx06: DN(cutp(3.2, 2.35, 6.2, { pts: [[.18, 3.2], [.5, 2.35], [.64, 3.0], [.82, 4.7], [1, 6.2]], depth: .9, big: 0, hem: 1.0 }), { stitch: '#6d7282', plain: 1, slash: 1 }),
   dn18: DN(cutp(4.4, 4.5, 5.0, { depth: .86, big: .42, hem: 1.1 }), { seams: 1, pocket: [2.1, 4.4], stitch: '#9a84ac' })
 };
 /* Taut silhouettes (Mitchell's red-line drawing): the outside of each leg runs in a straight line from the hip to the hem,
    or hip - knee - hem for fitted knees. No balloon at the thigh and no bell at the ankle. dn09 keeps its parachute balloon. */
-{ const hemIn = { dn05: 3.9, dn08: 4.6, dn14: 4.4 }, L = 3.6, HIP = 6.9;
+{ const hemIn = { dn05: 3.9, dn08: 4.6, dn14: 4.4, lx06: 4.6 }, L = 3.6, HIP = 6.9;
   for (const [id, d] of Object.entries(DENIM_ITEMS)) { if (id === 'dn09') continue;
     const old = d.cut.pts, at = t => denimWidth({ pts: old }, t), gap = t => .22 + .3 * t, out = (w, t) => w > L - gap(t) ? gap(t) + 2 * w : L + w, inv = (x, t) => x <= 2 * L - gap(t) ? x - L : (x - gap(t)) / 2;
     const knee = at(.5), hem = hemIn[id] || at(1), wide = hem >= knee && knee >= 3.9;
     const line = wide ? [[0, HIP], [1, out(hem, 1)]] : [[0, HIP], [.5, out(knee, .5)], [1, out(hem, 1)]];
     d.cut.pts = Array.from({ length: 21 }, (_, i) => { const t = i / 20; return [t, inv(denimWidth({ pts: line }, t), t)]; }); } }
 /* wide and flared cuts reach the floor and hide the shoe */
-for (const id of ['dn03', 'dn07', 'dn08', 'dn11', 'dn12', 'dn13', 'dn14', 'dn15', 'dn17', 'dn18']) { DENIM_ITEMS[id].cut.hem = .2; DENIM_ITEMS[id].floor = 1; }
+for (const id of ['dn03', 'dn07', 'dn08', 'dn11', 'dn12', 'dn13', 'dn14', 'dn15', 'dn17', 'dn18', 'lx06']) { DENIM_ITEMS[id].cut.hem = .2; DENIM_ITEMS[id].floor = 1; }
 Object.assign(PRINT_ITEMS, DENIM_ITEMS);
-window.printsReady = Promise.all([window.printsReady, ...Object.keys(DENIM_ITEMS).map(i => i + '_tile').concat('dn_chaos', 'dn_moon', 'dn_vein').map(n => new Promise((ok, no) => {
+window.printsReady = Promise.all([window.printsReady, ...Object.keys(DENIM_ITEMS).filter(i => i.startsWith('dn')).map(i => i + '_tile').concat('dn_chaos', 'dn_moon', 'dn_vein').map(n => new Promise((ok, no) => {
   const im = new Image(); im.onload = () => { PRINT_ART[n] = im; ok(); }; im.onerror = () => no(new Error('missing print ' + n)); im.src = 'assets/prints/' + n + '.png'; }))]).then(() => true);
 
 /* radius of the fitted tank tops round the waist (36 directions, every 2 cm from 1.00 m), measured from the game models */
@@ -49,7 +51,7 @@ function denimRadius(cut, t, a, side, legX, u) {
 
 function applyDenim(k, d, id) {
   const { H, J, Y, parts, stripOn } = k, u = H / 70, key = id + ':' + [H.toFixed(3), J[13].x.toFixed(4), J[2].z.toFixed(4)].join(',');
-  for (let i = parts.length - 1; i >= 0; i--) if (/^BackPocket/.test(parts[i].name || '')) parts.splice(i, 1);
+  for (let i = parts.length - 1; i >= 0; i--) if ((d.plain ? /^(BackPocket|Fly|Pocket|BeltLoop|BottomBeltLoop)|Stitch|BeltLoop/ : /^BackPocket/).test(parts[i].name || '')) parts.splice(i, 1);
   let tile = PRINT_ART[id + '_tile'];
   const canvas = (w, h, draw) => { const c = printCanvas(Math.round(w), Math.round(h)); draw(c.getContext('2d'), c.width, c.height); return c; };
   const mat = (suffix, cv, repeat, cut) => { printMaterial(key + suffix, cv, repeat, cut); return key + suffix; };
@@ -92,7 +94,7 @@ function applyDenim(k, d, id) {
     if (o.art) { const im = PRINT_ART[o.art], aw = W * o.width, ah = aw * im.height / im.width; g.drawImage(im, (W - aw) / 2, Hh * .42 - ah / 2, aw, ah); }
   }), false, !!o.point);
   /* rear pockets; seen from behind, the wearer's right (-x) is on the viewer's right */
-  { const [hw, ph] = d.pocket, w = hw * 1.16 * u, h = ph * 1.1 * u, cx = Math.max(Math.abs(J[13].x) + .15 * u, w + .35 * u); let top = -1e9; for (const p of parts.filter(p => p.name === 'BottomWaistband')) { const a = p.geo.attributes.position; for (let i = 0; i < a.count; i++) top = Math.max(top, a.getY(i)); } top -= 1.9 * u;
+  if (d.pocket) { const [hw, ph] = d.pocket, w = hw * 1.16 * u, h = ph * 1.1 * u, cx = Math.max(Math.abs(J[13].x) + .15 * u, w + .35 * u); let top = -1e9; for (const p of parts.filter(p => p.name === 'BottomWaistband')) { const a = p.geo.attributes.position; for (let i = 0; i < a.count; i++) top = Math.max(top, a.getY(i)); } top -= 1.9 * u;
     for (const s of [1, -1]) { const art = s < 0 && d.chaos ? 'dn_chaos' : s > 0 && d.moon ? 'dn_moon' : null;
       const face = pocketFace(':rear' + s, w * 2, h, { point: 1, art, width: art === 'dn_moon' ? .78 : d.chaos || 0, tint: art ? 'rgba(10,12,22,.12)' : null });
       cut([p => J[13].z - .6 * u - p[2], p => w - Math.abs(p[0] - s * cx), p => top - p[1], p => p[1] - (top - h) - h * .22 * Math.abs(p[0] - s * cx) / w], .0046, face, P => P.map(p => [.5 - (p[0] - s * cx) / (2 * w), 1 - (top - p[1]) / h])); } }
@@ -105,7 +107,7 @@ function applyDenim(k, d, id) {
   if (d.strap) for (const s of [1, -1]) { run(s, -.3, .7, .2, .6, .011, dark); cut([side(s), lower, p => legU(p) - .93, p => .975 - legU(p)], .004, dark); }
   if (d.pleats) for (const x of [1.4, 2.7]) for (const s of [1, -1]) cut([p => p[2] - J[13].z, p => .17 * u - Math.abs(p[0] - s * (x + Math.max(0, J[13].y + 2 * u - p[1]) / u * .05) * u), p => p[1] - (J[13].y - 3.5 * u), p => J[0].y + 1.0 * u - p[1]], .0022, mat(':pleat', tone('#10131c', .22), true));
   /* side seams with topstitching */
-  for (const s of [1, -1]) { run(s, 0, .36, .1, .985, .0052, stitch, .8); if (d.seams) { run(s, 1.05, .3, .12, .97, .0048, stitch, .9); cut([side(s), lower, p => .15 * u - Math.abs(J[13].y - p[1] - (.52 + .09 * legAng(p)) * legLen)], .0048, stitch); } }
+  if (!d.slash) for (const s of [1, -1]) { if (!d.hakama) run(s, 0, .36, .1, .985, .0052, stitch, .8); if (d.seams) { run(s, 1.05, .3, .12, .97, .0048, stitch, .9); cut([side(s), lower, p => .15 * u - Math.abs(J[13].y - p[1] - (.52 + .09 * legAng(p)) * legLen)], .0048, stitch); } }
   if (d.piping) { const pipe = flat(':pipe', d.piping); for (const s of [1, -1]) run(s, .55, .75, .06, .98, .009, pipe); }
   if (d.panels) for (const s of [1, -1]) { cut([side(s), lower, p => legU(p) - .47, p => .61 - legU(p)], .0042, dark);
     for (const e of [.478, .5, .58, .602]) cut([side(s), lower, p => .1 * u - Math.abs(J[13].y - p[1] - e * legLen)], .0092, stitch); }
@@ -124,6 +126,9 @@ function applyDenim(k, d, id) {
   if (d.ribs) for (const s of [1, -1]) { cut([side(s), lower, p => legU(p) - .42, p => .60 - legU(p), p => p[2] - J[13].z + .4 * u], .0034, dark); for (let i = 0; i < 6; i++) cut([side(s), lower, p => .07 * u * 2 - Math.abs(J[13].y - p[1] - (.44 + i * .028) * legLen), p => p[2] - J[13].z + .2 * u], .0062, dark, null, 1.45); }
   if (d.angles) for (const s of [1, -1]) { cut([side(s), lower, p => .11 * u - Math.abs(J[13].y - p[1] - (.20 + .11 * legAng(p)) * legLen), p => p[2] - J[13].z], .003, stitch); cut([side(s), lower, p => .11 * u - Math.abs(J[13].y - p[1] - (.38 - .09 * legAng(p)) * legLen), p => p[2] - J[13].z], .003, stitch); cut([side(s), lower, p => .11 * u - Math.abs(J[13].y - p[1] - (.74 + .08 * legAng(p)) * legLen)], .003, stitch); }
   if (d.vein) { const vein = mat(':vein', PRINT_ART.dn_vein, false, true); patch(1, .55, .66, 8.5, 17, .008, vein); }
+
+  const lx = { u, J, H, legLen, cut, side, lower, legU, legAng, legX, mat, canvas, tile, parts, run, stitch, width: t => denimWidth(d.cut, t) };
+  if (d.hakama) lxHakama(lx); if (d.slash) lxSlash(lx);
 
   /* radius of the bare body and its vest round the hips and waist, so the yoke always sits outside it */
   const bare = parts.filter(p => p.geo && !/^(Bottom|BackPocket|Fly|Pocket)/.test(p.name || '')).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
@@ -147,7 +152,7 @@ function applyDenim(k, d, id) {
   const front = (x, y, out) => snap(new THREE.Vector3(x, y, J[0].z + 20 * u), new THREE.Vector3(x, y, J[0].z), out);
   let waist = J[0].y + u; for (const p of parts.filter(p => p.name === 'BottomWaistband')) { const a = p.geo.attributes.position; for (let i = 0; i < a.count; i++) waist = Math.max(waist, a.getY(i)); }
   const knob = (p, r, paint, bone) => { if (p) piece('BottomButton' + (n++), new THREE.SphereGeometry(r * u, 8, 6).translate(p.x, p.y, p.z), paint, bone); };
-  knob(front(0, waist - .65 * u, .12 * u), .34, metal, 0);
+  if (!d.hakama) knob(front(0, waist - .65 * u, .12 * u), .34, metal, 0);
   if (d.studs) for (const s of [1, -1]) { for (let i = 0; i < 7; i++) knob(front(s * (1.6 + i * .55) * u, waist - (1.4 + Math.pow(i / 6, 1.7) * 2.4) * u, .08 * u), .17, silver, 0);
     for (let i = 0; i < 9; i++) { const t = .2 + i * .085, y = J[13].y - t * legLen, x = J[13].x + (J[15].x - J[13].x) * t; knob(snap(new THREE.Vector3(s * 24 * u, y, J[13].z + 2.5 * u), new THREE.Vector3(s * Math.abs(x), y, J[13].z), .08 * u), .17, silver, t < .5 ? (s > 0 ? 13 : 16) : (s > 0 ? 14 : 17)); } }
   if (d.buckles) for (const s of [1, -1]) { const p = front(s * 3.4 * u, waist - .7 * u, .2 * u); if (p) { for (const [w, h, x, y] of [[1.7, .26, 0, .55], [1.7, .26, 0, -.55], [.26, 1.3, .72, 0], [.26, 1.3, -.72, 0], [.2, 1.2, 0, 0]]) piece('BottomBuckle' + (n++), new THREE.BoxGeometry(w * u, h * u, .28 * u).translate(p.x + x * u, p.y + y * u, p.z), silver, 0); } }
@@ -167,12 +172,16 @@ function applyDenim(k, d, id) {
     let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g = g.toNonIndexed();
     const top = piece('BottomCorset', g, main, 1);
     if (top) { const face = mat(':corset', canvas(1024, 256, (g, w, h) => { for (let x = 0; x < w; x += 256) g.drawImage(tile, x, 0, 256, 256); g.strokeStyle = d.stitch; g.lineWidth = 4; for (const y of [14, 26, h - 14, h - 26]) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+        if (d.hakama) { g.fillStyle = '#c79a3e'; for (const y of [18, h - 34]) g.fillRect(0, y, w, 16); g.fillStyle = 'rgba(8,9,16,.45)'; for (const y of [.32, .5, .68]) g.fillRect(0, h * y, w, 7); return; }
         for (const x of [.14, .27, .73, .86]) { g.beginPath(); g.moveTo(w * x, 0); g.lineTo(w * x, h); g.stroke(); }
         g.fillStyle = 'rgba(12,14,24,.45)'; g.fillRect(w / 2 - 44, 0, 88, h); g.strokeStyle = '#23252c'; g.lineWidth = 11; for (let i = 0; i < 4; i++) { const y = 30 + i * 52; g.beginPath(); g.moveTo(w / 2 - 36, y); g.lineTo(w / 2 + 36, y + 46); g.moveTo(w / 2 + 36, y); g.lineTo(w / 2 - 36, y + 46); g.stroke(); }
         g.fillStyle = '#b9a88a'; for (let i = 0; i < 5; i++) for (const x of [-36, 36]) { g.beginPath(); g.arc(w / 2 + x, 30 + i * 49, 9, 0, 7); g.fill(); } }), false);
       let lo = 1e9, hi = -1e9; const a = top.geo.attributes.position; for (let i = 0; i < a.count; i++) { lo = Math.min(lo, a.getY(i)); hi = Math.max(hi, a.getY(i)); }
       printUV(top, face, P => { const t = P.map(p => Math.atan2(p[0], p[2] - J[0].z)); for (let e = 1; e < 3; e++) { while (t[e] - t[0] > Math.PI) t[e] -= 2 * Math.PI; while (t[e] - t[0] < -Math.PI) t[e] += 2 * Math.PI; } return P.map((p, e) => [.5 + t[e] / (2 * Math.PI), (p[1] - lo) / (hi - lo)]); }); }
-    for (const x of [-.45, .45]) { const p = front(x * u, waist - .5 * u, -.02 * u); if (p) piece('BottomLace' + (n++), new THREE.BoxGeometry(.16 * u, 3.2 * u, .16 * u).rotateZ(x * .3).translate(p.x + x * .4 * u, p.y - 1.4 * u, p.z + .25 * u), lace, 0); } }
+    if (d.hakama) { /* the tied knot and its two tails */
+      const c = front(0, base + .9 * u, 0) || front(0, base - .3 * u, 0), gold = key + ':gold'; if (c) { piece('BottomKnot' + (n++), new THREE.SphereGeometry(1, 16, 12).scale(.95 * u, 1.05 * u, .6 * u).translate(c.x, c.y, c.z + .75 * u), main, 0); for (const s of [1, -1]) { piece('BottomKnotLoop' + (n++), new THREE.TorusGeometry(1.25 * u, .42 * u, 8, 20).scale(1.25, .72, .8).rotateZ(s * .35).translate(c.x + s * 1.75 * u, c.y + .25 * u, c.z + .55 * u), gold, 0);
+          const q = front(s * 1.3 * u, base - 7 * u, 0) || c, sh = new THREE.CatmullRomCurve3([new THREE.Vector3(c.x + s * .3 * u, c.y - .5 * u, c.z + .8 * u), new THREE.Vector3(c.x + s * .9 * u, base - 3 * u, Math.max(c.z, q.z) + .9 * u), new THREE.Vector3(c.x + s * 1.5 * u, base - 7.6 * u, q.z + .9 * u)]), pos = []; for (let i = 0; i < 12; i++) { const A = sh.getPoint(i / 12), B = sh.getPoint((i + 1) / 12), w = .75 * u; pos.push(A.x - w, A.y, A.z, A.x + w, A.y, A.z, B.x - w, B.y, B.z, A.x + w, A.y, A.z, B.x + w, B.y, B.z, B.x - w, B.y, B.z); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); piece('BottomKnotTail' + (n++), g, main, 0); piece('BottomKnotTip' + (n++), new THREE.BoxGeometry(1.6 * u, .5 * u, .14 * u).translate(c.x + s * 1.48 * u, base - 7.4 * u, q.z + .92 * u), gold, 0); } } }
+    else for (const x of [-.45, .45]) { const p = front(x * u, waist - .5 * u, -.02 * u); if (p) piece('BottomLace' + (n++), new THREE.BoxGeometry(.16 * u, 3.2 * u, .16 * u).rotateZ(x * .3).translate(p.x + x * .4 * u, p.y - 1.4 * u, p.z + .25 * u), lace, 0); } }
 
   /* worn and faded paint on the thighs, knees and seat */
   for (const part of parts.filter(p => /^(Bottom|BottomB)$/.test(p.name || '') && p.geo)) { const pos = part.geo.attributes.position, col = part.geo.attributes.color; if (!col) continue;
@@ -196,6 +205,7 @@ function applyDenim(k, d, id) {
     /* floor length: the front of the hem reaches out over the shoe, the toe just showing */
     for (let i = 0; i < a.count; i++) { const y = a.getY(i), dz = a.getZ(i) - J[15].z; if (y >= top || dz <= 0) continue; a.setZ(i, a.getZ(i) + Math.pow(Math.max(0, top - y) / top, 1.3) * Math.min(1, dz / (4 * u)) * 3.6 * u); }
     a.needsUpdate = true; part.geo.computeVertexNormals(); }
+  if (d.hakama) lxFold(lx);
   /* the hem: a turned-up roll, or a loose frayed edge */
   if (d.cuff || d.fray) for (const s of [1, -1]) {
     const bins = 40, rad = new Array(bins).fill(0); let low = 1e9; const list = parts.filter(p => /^Bottom(B|Hem)?$/.test(p.name || '') && p.geo);

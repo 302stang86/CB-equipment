@@ -334,4 +334,5 @@ function buildHeadwear(k) {
     ball([o[0] - .004 * H, o[1] + .006 * H, o[2] + .004 * H], .0022 * H, solid('#ffe2b8', 'metal'), [1.5, 1, .4], 8);
   }
   if (G[id]) G[id]();
+  else if (typeof moreHeadwear === 'function') moreHeadwear({ H, NA, V3, lerp, clamp, sm, head, PT, sheet, painted, solid, add, tube, ball, plate, rect, ngon, crown, band, brim, studs, nrm, chinCord, U, cz, eyeYc, lvl, top, lo, id });
 }

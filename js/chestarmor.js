@@ -203,6 +203,24 @@ collar('CARCollar', 'black', .25, .95, .85, 1.0, .3);
     add('CABGuard', slab(cap(1, -.42, -.12, .8, .7, 1), 0, .9, 4, 16), 'silver', 5);
     add('CABPouch', panel(F, rect(-3.2, low + .2, 2.6, 2.9, .4), .46, .9, 8, 8), 'leather', 2); add('CABPouchFlap', panel(F, rect(-3.2, low + 1.1, 2.8, 1.5, .4), 1.36, .16, 8, 5), 'brownLeather', 2); add('CABPouchStud', [dot(F, -3.2, low + .65, 1.58, .2)], 'ochre', 2); }
 
+  if (id === 'ca_dualstrap') { const low = nb + 1.6;
+    sides((s, n) => { add('CATStrap' + n, [ribbon(shoulder(s * 3.6, [[s * 4.2, low], [s * 4.1, -9], [s * 3.9, -5.6], [s * 3.6, -1.7]], [[s * 3.6, -1.7], [s * 3.0, -4.6], [s * 1.2, -7.4], [-s * 1.4, -10.4], [-s * 3.8, low]], .3 + (s > 0 ? .1 : 0)), 1.9, .2)], 'graphite', 2);
+      add('CATPad' + n, [ribbon(shoulder(s * 3.6, [[s * 3.75, -4.0], [s * 3.6, -1.7]], [[s * 3.6, -1.7], [s * 3.3, -3.6]], .56), 2.5, .26)], 'black', 2);
+      add('CATLoops' + n, [-6.2, -7.5, -8.8].map(y => line(F, [[s * 3.05, y], [s * 4.0, y], [s * 4.95, y]], .55, .56, .12)), 'black', 2);
+      add('CATBuckle' + n, [frameBuckle(F, s * 3.85, -4.9, .7, 2.3, 1.3), frameBuckle(F, s * 4.15, -10.2, .6, 2.2, 1.3)], 'silver', 2);
+      add('CATSide' + n, [ribbon(sideStrap(s, low, .26), 1.9, .2)], 'graphite', 2); });
+    add('CATBelt', [across(F, -4.8, 4.8, low, .28, 1.9, .2), across(Bk, -4.8, 4.8, low, .28, 1.9, .2)], 'graphite', 2);
+    add('CATBeltLine', [across(F, -4.8, 4.8, low, .5, .5, .05), across(Bk, -4.8, 4.8, low, .5, .5, .05)], 'khakiStrap', 2); add('CATClasp', [frameBuckle(F, 0, low, .64, 2.3, 2.1)], 'silver', 2);
+    add('CATChest', [across(F, -3.2, 3.2, -6.8, .5, 1.0, .14)], 'black', 2); add('CATChestClip', panel(F, rect(0, -6.8, 1.8, 1.3, .25), .66, .26, 6, 6), 'charcoal', 2);
+    const pouch = (m, x, y, w, h, d, p, f) => { add('CATPouch' + m, panel(F, rect(x, y, w, h, .35), .5, d, 10, 10), p, 2); add('CATFlap' + m, panel(F, rect(x, y + h * .3, w + .2, h * .46, .3), .5 + d, .16, 10, 6), f, 2); add('CATTab' + m, panel(F, rect(x, y + h * .08, .6, h * .34, .1), .68 + d, .1, 4, 4), 'khakiStrap', 2); add('CATSnap' + m, [dot(F, x, y + h * .0, .8 + d, .15)], 'silver', 2); };
+    pouch('A', -2.9, low + .2, 2.7, 3.3, 1.0, 'khakiDark', 'khaki'); pouch('B', 2.9, low + .2, 2.7, 3.3, 1.0, 'khakiDark', 'khaki');
+    /* radio on the wearer's left strap, light on the right */
+    add('CATRadio', panel(F, rect(4.0, -7.6, 1.8, 3.2, .25), .7, .85, 8, 10), 'black', 2); add('CATRadioFace', panel(F, rect(4.0, -7.0, 1.2, .9, .1), 1.56, .06, 4, 4), 'teal', 2); add('CATAntenna', [can(F(4.5 * u, sy - 6.1 * u, 1.2), F(4.7 * u, sy - 3.4 * u, 2.0), .1, 8)], 'charcoal', 2);
+    add('CATTorch', [can(F(-4.0 * u, sy - 9.0 * u, 1.15), F(-4.0 * u, sy - 5.9 * u, 1.15), .5, 16)], 'charcoal', 2); add('CATTorchHead', [can(F(-4.0 * u, sy - 6.0 * u, 1.15), F(-4.0 * u, sy - 5.1 * u, 1.15), .68, 18)], 'silver', 2); add('CATTorchLens', [can(F(-4.0 * u, sy - 5.12 * u, 1.15), F(-4.0 * u, sy - 5.0 * u, 1.15), .56, 18)], 'tealLight', 2);
+    /* back: crossing plate and drag handle */
+    add('CATCross', panel(Bk, [[-1.7, -7.2], [1.7, -7.2], [2.0, -8.6], [1.4, -10.2], [-1.4, -10.2], [-2.0, -8.6]], .66, .26, 12, 12), 'black', 2); add('CATCrossRiv', [[-1.2, -7.8], [1.2, -7.8], [-1, -9.7], [1, -9.7]].map(([x, y]) => dot(Bk, x, y, .96, .17)), 'silver', 2);
+    add('CATHandle', [ribbon([Bk(-1.2 * u, sy - 5.6 * u, .3), Bk(-.8 * u, sy - 4.9 * u, 1.1), Bk(.8 * u, sy - 4.9 * u, 1.1), Bk(1.2 * u, sy - 5.6 * u, .3)], .8, .2), across(Bk, -2.4, 2.4, -5.9, .4, .9, .14)], 'khakiStrap', 2); }
+
   if (id === 'ca_corsetplate') { const b = nb - .3;
     add('CAKBase', panel(F, [[-3.4, -5.4], [3.4, -5.4], [5.6, -7.6], [5.4, b + .1], [-5.4, b + .1], [-5.6, -7.6]], .22, .14, 34, 30), 'graphite', 2);
     sides((s, n) => { add('CAKBust' + n, panel(F, flip([[.2, -5.6], [2.2, -4.3], [4.4, -4.9], [5.5, -7.4], [5.3, -8.8], [2.8, -9.9], [.2, -8.8]], s), .34, .3, 18, 18), 'charcoal', 2);

@@ -278,6 +278,7 @@ function applyPrint(k) {
   const front = (name, x, y, size) => printBox(parts, /^Bottom/, name, [x, y, J[0].z + 14 * u], [0, 0, -1], size, 0);
   const tint = (part, paintKey) => { if (part) printUV(part, paintKey, (P) => P.map(p => [p[0] / (2 * u), p[1] / (2 * u)])); };
   const waistY = () => { let y = -1e9; for (const p of parts.filter(p => /^BottomWaistband$/.test(p.name))) { const a = p.geo.attributes.position; for (let i = 0; i < a.count; i++) y = Math.max(y, a.getY(i)); } return y > -1e9 ? y : J[0].y + u; };
+  if (d.extra) d.extra({ parts, u, J, key, second, accent, cut, lower, legU, legAng, legX, waistY });
   if (d.buttons) { const y = waistY() - .6 * u; for (const x of [-.75, .75]) tint(front('BottomButton', x * u, y, [.55 * u, .55 * u, .25 * u]), accent); }
   if (d.badge) { const art = PRINT_ART[id + '_detail'], f = printCanvas(art.width, art.height); f.getContext('2d').drawImage(art, 0, 0); printMaterial(key + ':badge', f, false, true);
     const bx = 3.0 * u, by = J[13].y - .4 * u, r = 1.0 * u;

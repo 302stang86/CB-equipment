@@ -29,7 +29,7 @@ async function eqExportBody(sex, keys) {
     applyPoseToBones(bones, lastRes.J, restPose(), [0, 0, 0]); resetHairMotion();
     let count = 0, tris = 0;
     /* a hat on the male body carries the hair as it sits under that hat; the game hides the base hair */
-    const hatHair = next.headgear && next.headgear !== 'none';
+    const hatHair = next.headgear && next.headgear !== 'none' && !(typeof HW_NO_HAIR !== 'undefined' && HW_NO_HAIR.has(next.hw));
     meshes.forEach(m => {
       m.visible = keys.has(eqKey(m)) || (hatHair && /^Hair/.test(m.userData.spec.name));
       if (m.visible) { count++; tris += (m.geometry.index || m.geometry.attributes.position).count / 3; }
