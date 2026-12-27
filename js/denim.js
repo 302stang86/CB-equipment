@@ -21,6 +21,16 @@ const DENIM_ITEMS = {
   dn17: DN(cutp(4.6, 5.1, 6.1, { depth: .86, big: .3, hem: 1.0 }), { high: 1, corset: 1, seams: 1, pocket: [2.0, 4.4] }),
   dn18: DN(cutp(4.4, 4.5, 5.0, { depth: .86, big: .42, hem: 1.1 }), { seams: 1, pocket: [2.1, 4.4], stitch: '#9a84ac' })
 };
+/* Taut silhouettes (Mitchell's red-line drawing): the outside of each leg runs in a straight line from the hip to the hem,
+   or hip - knee - hem for fitted knees. No balloon at the thigh and no bell at the ankle. dn09 keeps its parachute balloon. */
+{ const hemIn = { dn05: 3.9, dn08: 4.6, dn14: 4.4 }, L = 3.6, HIP = 6.9;
+  for (const [id, d] of Object.entries(DENIM_ITEMS)) { if (id === 'dn09') continue;
+    const old = d.cut.pts, at = t => denimWidth({ pts: old }, t), gap = t => .22 + .3 * t, out = (w, t) => w > L - gap(t) ? gap(t) + 2 * w : L + w, inv = (x, t) => x <= 2 * L - gap(t) ? x - L : (x - gap(t)) / 2;
+    const knee = at(.5), hem = hemIn[id] || at(1), wide = hem >= knee && knee >= 3.9;
+    const line = wide ? [[0, HIP], [1, out(hem, 1)]] : [[0, HIP], [.5, out(knee, .5)], [1, out(hem, 1)]];
+    d.cut.pts = Array.from({ length: 21 }, (_, i) => { const t = i / 20; return [t, inv(denimWidth({ pts: line }, t), t)]; }); } }
+/* wide and flared cuts reach the floor and hide the shoe */
+for (const id of ['dn03', 'dn07', 'dn08', 'dn11', 'dn12', 'dn13', 'dn14', 'dn15', 'dn17', 'dn18']) { DENIM_ITEMS[id].cut.hem = .2; DENIM_ITEMS[id].floor = 1; }
 Object.assign(PRINT_ITEMS, DENIM_ITEMS);
 window.printsReady = Promise.all([window.printsReady, ...Object.keys(DENIM_ITEMS).map(i => i + '_tile').concat('dn_chaos', 'dn_moon', 'dn_vein').map(n => new Promise((ok, no) => {
   const im = new Image(); im.onload = () => { PRINT_ART[n] = im; ok(); }; im.onerror = () => no(new Error('missing print ' + n)); im.src = 'assets/prints/' + n + '.png'; }))]).then(() => true);
@@ -32,7 +42,7 @@ const TANK_HEM = {"f":[[0.168,0.17,0.172,0.177,0.182,0.185,0.188,0.189,0.186,0.1
 function denimWidth(cut, t) { const p = cut.pts; if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (t - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); return p[p.length - 1][1]; }
 /* radius of the cut's cross section from the leg bone, pushed outwards so the two legs never cross the middle */
 function denimRadius(cut, t, a, side, legX, u) {
-  const rx = denimWidth(cut, t) * u, rz = rx * cut.depth, gap = (.22 + 1.25 * Math.max(0, Math.min(1, (t - .22) / .45))) * u, off = side * Math.max(0, rx - (Math.abs(legX) - gap)), dx = Math.sin(a), dz = Math.cos(a);
+  const rx = denimWidth(cut, t) * u, rz = rx * cut.depth, gap = (.22 + .3 * Math.max(0, Math.min(1, t))) * u, off = side * Math.max(0, rx - (Math.abs(legX) - gap)), dx = Math.sin(a), dz = Math.cos(a);
   const A = dx * dx / (rx * rx) + dz * dz / (rz * rz), B = -2 * dx * off / (rx * rx), C = off * off / (rx * rx) - 1;
   return (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A);
 }
@@ -181,6 +191,11 @@ function applyDenim(k, d, id) {
   const hemY = d.cut.hem * u, knee = J[14].y, drop = J[15].y - hemY;
   for (const part of parts.filter(p => /^Bottom/.test(p.name || '') && p.geo)) { const a = part.geo.attributes.position;
     for (let i = 0; i < a.count; i++) { const y = a.getY(i); if (y < knee) a.setY(i, y - drop * Math.pow(Math.min(1, (knee - y) / (knee - J[15].y - .3 * u)), 1.35)); } a.needsUpdate = true; part.geo.computeVertexNormals(); }
+  /* floor length: the front of the hem reaches forward over the toes (platform boots included) */
+  if (d.floor) for (const part of parts) { if (!/^Bottom/.test(part.name || '') || !part.geo) continue; const a = part.geo.attributes.position, top = 9 * u;
+    /* floor length: the front of the hem reaches out over the shoe, the toe just showing */
+    for (let i = 0; i < a.count; i++) { const y = a.getY(i), dz = a.getZ(i) - J[15].z; if (y >= top || dz <= 0) continue; a.setZ(i, a.getZ(i) + Math.pow(Math.max(0, top - y) / top, 1.3) * Math.min(1, dz / (4 * u)) * 3.6 * u); }
+    a.needsUpdate = true; part.geo.computeVertexNormals(); }
   /* the hem: a turned-up roll, or a loose frayed edge */
   if (d.cuff || d.fray) for (const s of [1, -1]) {
     const bins = 40, rad = new Array(bins).fill(0); let low = 1e9; const list = parts.filter(p => /^Bottom(B|Hem)?$/.test(p.name || '') && p.geo);

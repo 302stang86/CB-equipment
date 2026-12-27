@@ -2629,7 +2629,7 @@ function buildClothMH(S, res) {
         const free = Y(.0024 + room * (1 - .45 * cl01(t))), over = boot && BL > .85 && !tuck ? Y((S.bottomBootFit === 'over' || ['turnoutpants', 'bootcut'].includes(S.bottom) ? .027 : .020) * sstepF(.66, .93, t)) : 0;
         floor.push(r.map(x => x + Math.max(Y(.0026), over)));
         return r.map((x, i) => { const z = Math.abs(Math.cos(i / AN * TAU2)); let full = width * lerp(1, deep, z);
-          if (CUT) { const cut = denimRadius(CUT, Math.max(0, t), i / AN * TAU2, s, legMid(s, J[13].y - t * legLenY)[0], H / 70); return Math.max(x + free, lerp(x + free, cut, sstepF(tC * .3, tTh + (CUT.pts[0][1] > 4.4 ? .24 : .08), t))); }
+          if (CUT) { const cut = denimRadius(CUT, Math.max(0, t), i / AN * TAU2, s, legMid(s, J[13].y - t * legLenY)[0], H / 70); return Math.max(x + free, lerp(x + free, cut, sstepF(-.04, .1, t))); }
           return Math.max(x + Math.max(free, over), tight || t < tTh * .6 ? 0 : full); }); });
       tb = evenTable(tb, tight ? 1 : 4, floor); if (!tight) tb = tb.map((r, j) => evenRing(r, 2).map((x, i) => Math.max(x, floor[j][i])));
       const u = j => lerp(t0, t1, j / RN) / BL;
@@ -3297,7 +3297,7 @@ if (S.top === 'turnout') { const ax = [6, 7, 8].map(j => Math.abs(J[j].x)); for 
       run = { xm: Math.max(e.xm, run.xm), zf: Math.max(e.zf, run.zf), zb: Math.min(e.zb, run.zb) };
       /* the top loops hug the waist (0.004 m off the body); the lower skirt opens out to the hips over the next few rows */
       const m = sstepF(0.02, 0.2, s), lerpV = (p, q) => p + (q - p) * m; rows.push({ s, y, e: { xm: lerpV(W0.xm, run.xm), zf: lerpV(W0.zf, run.zf), zb: lerpV(W0.zb, run.zb) } }); }
-    const NB2 = 96, rings = [], wI = [], wW = [], colS = [], flareK = mini ? 0.20 : 0.26;
+    const NB2 = 96, rings = [], wI = [], wW = [], colS = [], flareK = mini ? 0.14 : 0.17;
     rows.forEach((rw, i) => { const s = rw.s, fl = 1 + flareK * Math.pow(Math.max(0, s - 0.08) / 0.92, 0.85), amp = (mini ? 0.045 : 0.03) * sstepF(0.1, 0.4, s), ring = [], cz = (rw.e.zf + rw.e.zb) / 2;
       /* body surface radius around this ring (widest skin point in each direction, from the torso, pelvis and thighs), so the fabric always sits outside the skin */
       rw.bt = new Float32Array(NB2); for (let v = 0; v < NB; v++) { const b = dom(v); if (b > 2 && !LEG.has(b)) continue; if (P[v * 3 + 1] > rw.y + 0.01 * H || P[v * 3 + 1] < rw.y - 0.04 * H) continue;
@@ -3316,6 +3316,10 @@ if (S.top === 'turnout') { const ax = [6, 7, 8].map(j => Math.abs(J[j].x)); for 
         const side = sstepF(-0.3, 0.3, sx * rx * fl / (0.17 * H)), lw = s < 0.1 ? 0 : Math.min(mini ? 0.92 : 0.85, Math.pow((s - 0.1) / 0.9, 0.75) * 1.2);
         wI.push([0, 1, 13, 16]); wW.push([1 - lw, 0, lw * side, lw * (1 - side)]); colS.push(0.88 + 0.12 * wave); }
       rings.push(ring); });
+    /* pull the cloth taut: down every line from waist to hem it runs straight over the hips instead of swelling out like a bell */
+    for (let j = 0; j <= NA2; j++) { const cz = rows.map(rw => (rw.e.zf + rw.e.zb) / 2), R = rings.map((g, i) => Math.hypot(g[j][0], g[j][2] - cz[i])), Yr = rings.map(g => g[j][1]);
+      for (let i = 1; i < rings.length - 1; i++) { let best = R[i]; for (let a = 0; a < i; a++) for (let b = i + 1; b < rings.length; b++) best = Math.max(best, R[a] + (R[b] - R[a]) * (Yr[a] - Yr[i]) / ((Yr[a] - Yr[b]) || 1));
+        const q = best / (R[i] || 1); rings[i][j][0] *= q; rings[i][j][2] = cz[i] + (rings[i][j][2] - cz[i]) * q; } }
     /* smooth the weights over the skirt grid (8 passes, factor 0.6), keeping the waist loops pinned to the pelvis */
     const MW = NA2 + 1, idxAt = (r, j) => r * MW + ((j % NA2) + NA2) % NA2;
     for (let it = 0; it < 8; it++) { const nw = wW.map(w => w.slice());
