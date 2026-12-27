@@ -518,7 +518,7 @@ function buildEvcl(k) {
   }
 
   /* ---- group 5 (EVCL 17 to 20): chest rigs and shoulder guards ---- */
-  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator', 'stabilizer', 'medharness', 'powerpack', 'samplepack'].includes(id)) {
+  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator', 'stabilizer', 'medharness', 'powerpack', 'samplepack', 'surveyrig', 'glider', 'manipulators', 'hydration'].includes(id)) {
     const za = (J[2].z + J[3].z) / 2, ray = new THREE.Raycaster();
     const cast = (from, dir) => { ray.set(from, dir); return ray.intersectObjects(skin, false)[0]; };
     const topY = (x, z) => { const h = cast(V3(x, J[4].y + 6 * u, z), V3(0, -1, 0)); return h ? h.point.y : null; };
@@ -877,6 +877,106 @@ function buildEvcl(k) {
       add('PackHarnessEvclSampleSternum', [across(F, -3.6, 3.6, -6.8, .5, .8, .15)], 'black', 2);
       add('PackHarnessEvclSampleClip', [frameBuckle(F, 0, -6.8, .8, 1.3, 1.2)], 'ochre', 2);
     }
+
+    /* ---- group 8 ---- */
+    /* brown web straps, sternum strap and waist belt shared by the frame rigs */
+    const rigStraps = (tag, waistBelt = true, width = 1.8) => {
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('PackHarnessEvcl' + tag + n, [packStraps(s, width, -10.6), ribbon(sideStrap(s, -10.6, .25), 1.1, .18)], 'leather', 2);
+        add('PackHarnessEvcl' + tag + 'Slide' + n, [frameBuckle(F, s * 3.75, -3.8, .9, width + .3, 1.0), frameBuckle(F, s * 4.3, -9.4, .9, width + .2, 1.2, s * .15)], 'tan', 2);
+        if (waistBelt) add('PackHarnessEvcl' + tag + 'Belt' + n, [ribbon(sideStrap(s, nb + 1.5, .3), 1.5, .25)], 'leather', 2); }
+      add('PackHarnessEvcl' + tag + 'Sternum', [across(F, -3.6, 3.6, -6.8, .5, .9, .15)], 'leather', 2);
+      add('PackHarnessEvcl' + tag + 'Clip', [frameBuckle(F, 0, -6.8, .8, 1.3, 1.2)], 'tan', 2);
+      if (waistBelt) { add('PackHarnessEvcl' + tag + 'BeltFront', [across(F, -5.0, 5.0, nb + 1.5, .3, 1.5, .25)], 'leather', 2);
+        add('PackHarnessEvcl' + tag + 'Buckle', [frameBuckle(F, 0, nb + 1.5, .95, 1.8, 1.5)], 'tan', 2); } };
+    const tube = (pts, r, seg = 40, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), closed), seg, r * u, 10, closed);
+
+    if (id === 'surveyrig') {
+      const py = nb + 9, mid = sy + py * u, face = backPlane(py + 5, py - 7, 12) - .6 * u, zc = face - 1.0 * u, rear = face - 2.0 * u;
+      const Y = d => mid + d * u;
+      add('PackEvclSurveyPlate', [block(0, mid, zc, 12, 10, 2.0, 1.6, .35), block(0, Y(5.2), zc, 5.5, 1.6, 1.6, .5, .2), block(0, Y(-5.6), zc, 8.5, 2.2, 1.6, .7, .3)], 'charcoal', 2);
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L', x = s * 4.0 * u, z = rear - 1.5 * u;
+        add('PackEvclSurveyDrum' + n, [can([x - .9 * u, Y(.6), z], [x + .9 * u, Y(.6), z], 2.1, 32)], 'sage', 2);
+        add('PackEvclSurveyGuard' + n, [plate(oct(2.3, 1.1, .3), .5, [x, Y(3.0), z], 0, .1), plate(oct(2.3, 1.1, .3), .5, [x, Y(-1.8), z], 0, .1)], 'sageDark', 2);
+        add('PackEvclSurveyHub' + n, [can([x + s * .9 * u, Y(.6), z], [x + s * 1.15 * u, Y(.6), z], 1.3), can([x + s * 1.15 * u, Y(.6), z], [x + s * 1.35 * u, Y(.6), z], .5)], 'silver', 2);
+        add('PackEvclSurveyPort' + n, [can([x, Y(3.4), z], [x, Y(4.2), z], .55)], 'silverPaint', 2);
+        const cx = s * 3.5 * u, cz2 = rear - .95 * u;
+        add('PackEvclSurveyCell' + n, [can([cx, Y(-7.0), cz2], [cx, Y(-2.6), cz2], 1.0)], 'sand', 2);
+        add('PackEvclSurveyCellCap' + n, [-7.0, -5.9, -3.7, -2.6].map(y => can([cx, Y(y - .22), cz2], [cx, Y(y + .22), cz2], 1.1)).concat(can([cx, Y(-2.6), cz2], [cx, Y(-2.0), cz2], .5)), 'silver', 2); }
+      add('PackEvclSurveyBox', [block(0, Y(3.0), rear - .4 * u, 2.2, 2.4, .8, .4, .15)], 'slateDark', 2);
+      const loop = (w, h, cy, o) => tube(Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 2 * Math.PI; return [Math.cos(a) * w * u, Y(cy + Math.sin(a) * h), rear - o * u]; }), .24, 48, true);
+      add('PackEvclSurveyCable', [loop(1.1, 4.2, -3.0, .3), loop(.7, 3.7, -3.2, .55), loop(1.45, 3.6, -2.6, .15)], 'black', 2);
+      add('PackEvclSurveyClip', [block(0, Y(-3.4), rear - .75 * u, 3.4, .9, .5, .15, .08)], 'khaki', 2);
+      rigStraps('Survey');
+    }
+
+    if (id === 'glider') {
+      const top = .4, bot = top - 19, mid = sy + (top - 9.5) * u, face = backPlane(top, nb + 1, 11) - .6 * u, zc = face - .9 * u, rear = face - 1.8 * u, Y = d => mid + d * u;
+      add('PackEvclGliderBase', [plate([[-4.6, -9.5], [4.6, -9.5], [5.6, -7.5], [5.0, 7.8], [3.4, 9.5], [-3.4, 9.5], [-5.0, 7.8], [-5.6, -7.5]], 1.8, [0, mid, zc], 0, .35)], 'charcoal', 2);
+      add('PackEvclGliderSpine', [block(0, Y(-.3), rear - .45 * u, 3.6, 16.5, 1.2, 1.0, .3)], 'slateDark', 2);
+      add('PackEvclGliderSpineCap', [block(0, Y(4.5), rear - 1.15 * u, 1.0, 4.0, .4, .3, .1), block(0, Y(-6.8), rear - 1.15 * u, 2.2, 2.0, .4, .35, .1)], 'slate', 2);
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        const blade = (poly, o) => plate((s > 0 ? poly : poly.map(([x, y]) => [-x, y]).reverse()), .28, [0, mid, rear - o * u], 0, .08);
+        add('PackEvclGliderFinLow' + n, [blade([[5.0, 7.6], [7.0, 2.0], [6.6, -6.6], [4.8, -8.2], [3.4, -4.0]], .2)], 'silverPaint', 2);
+        add('PackEvclGliderFabric' + n, [blade([[2.6, 6.2], [4.2, 7.4], [6.2, -4.8], [5.2, -7.6], [2.4, -1.0]], .55)], 'sage', 2);
+        add('PackEvclGliderFinMid' + n, [blade([[2.0, 7.8], [3.4, 8.6], [6.2, -1.0], [5.4, -5.6], [2.2, 2.2]], .9)], 'silverPaint', 2);
+        add('PackEvclGliderRib' + n, [blade([[2.5, 7.0], [3.0, 7.4], [5.7, -2.0], [5.3, -2.6]], 1.2)], 'sageDark', 2);
+        add('PackEvclGliderHinge' + n, [can([s * 4.4 * u, Y(-7.4), rear - .2 * u], [s * 4.4 * u, Y(-7.4), rear - 1.3 * u], .65), can([s * 4.4 * u, Y(-7.4), rear - 1.3 * u], [s * 4.4 * u, Y(-7.4), rear - 1.55 * u], .3)], 'silver', 2); }
+      add('PackEvclGliderHandle', [tube([[-1.5 * u, Y(9.2), zc], [-1.2 * u, Y(10.3), zc], [1.2 * u, Y(10.3), zc], [1.5 * u, Y(9.2), zc]], .28, 24)], 'black', 2);
+      rigStraps('Glider', true, 2.0);
+    }
+
+    if (id === 'manipulators') {
+      const py = -8.0, mid = sy + py * u, face = backPlane(-1, -15, 10) - .6 * u, zc = face - 1.75 * u, rear = face - 3.5 * u, z = rear - .55 * u;
+      add('PackEvclArmsPlate', [block(0, mid, zc, 10, 14, 3.5, 2.0, .45)], 'charcoal', 2);
+      add('PackEvclArmsHatch', [block(0, mid - .8 * u, rear - .15 * u, 3.6, 8.4, .6, .6, .15), block(0, mid + 5.2 * u, rear - .15 * u, 3.0, 1.5, .6, .4, .12)], 'slateDark', 2);
+      add('PackEvclArmsBolts', [[-3.8, 6.0], [3.8, 6.0], [-3.8, -5.6], [3.8, -5.6], [-1.2, 3.0], [1.2, 3.0], [-1.2, -4.4], [1.2, -4.4]].map(([x, y]) => rivet([x * u, mid + y * u, rear - .4 * u], .28)), 'silver', 2);
+      add('PackEvclArmsVents', [-2.0, -3.0, -4.0].flatMap(y => [-1, 1].map(s => block(s * 3.2, mid + y * u, rear - .1 * u, 1.6, .4, .35, .1, .05))), 'black', 2);
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        const P = [[3.7, -4.6], [6.3, -7.6], [7.6, -4.4], [7.6, -1.5]].map(([x, y]) => [s * x * u, sy + y * u, z]);
+        const link = (a, b, w, d) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), g = plate(oct(w, L / u, .35), d, [0, 0, 0], 0, .15); g.rotateZ(-Math.atan2(dx, dy)); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2]); return g; };
+        add('PackEvclArmsOuter' + n, [link(P[0], P[1], 2.3, 1.2), link(P[2], P[3], 1.9, 1.1)], 'rust', 2);
+        add('PackEvclArmsInner' + n, [link(P[1], P[2], 1.7, .95)], 'slate', 2);
+        add('PackEvclArmsCaps' + n, P.map(([x, y]) => can([x, y, z + .3 * u], [x, y, z - .75 * u], .7)).concat(P.map(([x, y]) => can([x, y, z - .75 * u], [x, y, z - .95 * u], .3))), 'silver', 2);
+        add('PackEvclArmsMount' + n, [block(s * 4.3, sy - 4.6 * u, zc - .4 * u, 2.6, 2.4, 3.4, .6, .25)], 'slateDark', 2);
+        /* closed clamp jaws above the shoulder */
+        const jx = P[3][0], jy = P[3][1], jaw = d => plate([[d * .15, .5], [d * 1.0, .9], [d * 1.05, 2.3], [d * .12, 3.1], [d * .12, 2.5], [d * .6, 2.0], [d * .55, 1.2], [d * .12, .9]].slice(), .7, [jx, jy, z], 0, .1);
+        add('PackEvclArmsWrist' + n, [block(jx / u, jy + .45 * u, z, 1.5, .9, 1.0, .25, .1)], 'charcoal', 2);
+        add('PackEvclArmsJaw' + n, [jaw(1), jaw(-1)], 'silverPaint', 2); }
+      rigStraps('Arms');
+    }
+
+    if (id === 'hydration') {
+      const top = -2.6, mid = sy + (top - 5.5) * u, face = backPlane(top, top - 11, 8.5) - .6 * u, zc = face - 1.4 * u, rear = face - 2.8 * u, Y = d => mid + d * u;
+      add('PackEvclHydroBody', [block(0, mid, zc, 8.5, 11, 2.8, 2.4, .7)], 'slateDark', 2);
+      add('PackEvclHydroPanel', [block(0, Y(-.4), rear - .05 * u, 6.6, 7.4, .7, 1.6, .25)], 'teal', 2);
+      add('PackEvclHydroLid', [block(0, Y(.4), rear - .5 * u, 4.6, 7.6, .55, 1.0, .2)], 'charcoal', 2);
+      add('PackEvclHydroStrap', [block(0, Y(-.9), rear - .85 * u, 1.1, 8.0, .25, .2, .06)], 'khaki', 2);
+      add('PackEvclHydroBuckle', [block(0, Y(-2.6), rear - 1.1 * u, 1.6, 1.3, .4, .3, .1)], 'silver', 2);
+      add('PackEvclHydroCap', [can([-2.0 * u, Y(5.3), zc], [-2.0 * u, Y(6.4), zc], .6)], 'silverPaint', 2);
+      add('PackEvclHydroHandle', [tube([[-1.3 * u, Y(5.3), zc], [-1.0 * u, Y(6.5), zc], [1.0 * u, Y(6.5), zc], [1.3 * u, Y(5.3), zc]], .25, 20)], 'charcoal', 2);
+      /* the hose goes over the right shoulder and clips to the strap */
+      const over = [[-2.0 * u, Y(6.3), zc], [-2.2 * u, sy - .9 * u, zb(-2.4 * u, sy - 1.6 * u, 1.1)], [-2.5 * u, sy + 1.0 * u, za - 1.0 * u], [-2.5 * u, sy + .7 * u, za + 1.5 * u], F(-2.4 * u, sy - 1.8 * u, .9), F(-2.5 * u, sy - 3.8 * u, .85), F(-3.2 * u, sy - 4.9 * u, 1.0)];
+      add('PackHarnessEvclHydroHose', [tube(over, .34, 60)], 'black', 2);
+      add('PackHarnessEvclHydroClip', [frameBuckle(F, -3.4, -4.9, 1.15, 1.5, .9)], 'silver', 2);
+      rigStraps('Hydro', false, 1.4);
+    }
+  }
+
+  if (id === 'neckwrap') {
+    const nape = lerp(J[3].y, J[4].y, .5), low = J[3].y - .2 * u, mid = a => lerp(nape, low, Math.pow((1 + Math.cos(a)) / 2, 1.5));
+    const N = 72, raw = Array.from({ length: N }, (_, i) => { const a = i / N * 2 * Math.PI; let r = 0; for (const t of [-.6, 0, .6]) r = Math.max(r, around(a, mid(a) + t * u, nz, .1 * H)); return r || 2.4 * u; });
+    const rr = raw.map((_, i) => { let m = 0; for (let d = -4; d <= 4; d++) m += raw[(i + d + N) % N]; return Math.max(raw[i], m / 9) + .35 * u; });
+    const rAt = a => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * N, i = x | 0; return lerp(rr[i % N], rr[(i + 1) % N], x - i); };
+    /* v up the wrap, o out from the neck, both in inches */
+    const pt = (a, v, o) => { const r = rAt(a) + o * u; return [Math.sin(a) * r, mid(a) + v * u, nz + Math.cos(a) * r]; };
+    const gap = .3, sect = (a, th, g = 1) => pt(a, Math.sin(th) * .75 * g, .46 + Math.cos(th) * .52 * g);
+    const roll = (a0, a1, grow, na) => sheet(na, 16, (s, q) => { const a = lerp(a0, a1, s), end = Math.min(1, Math.min(a - a0, a1 - a) / .14 + .35); return sect(a, q * 2 * Math.PI, grow * Math.sqrt(end)); });
+    add('EvclNeckwrapPad', [roll(gap, 2 * Math.PI - gap, 1, 96)], 'sage', 3);
+    add('EvclNeckwrapSeams', [1.25, 2.2, 3.14, 4.08, 5.03].map(a => sheet(2, 16, (s, q) => sect(a + (s - .5) * .05, q * 2 * Math.PI, 1.05))), 'sageDark', 3);
+    add('EvclNeckwrapInsert', [sheet(14, 4, (s, q) => { const a = lerp(.42, 1.3, s); return pt(a, (q - .5) * .8, 1.02); })], 'teal', 3);
+    add('EvclNeckwrapClasp', [-1, 1].map(s => { const p = pt(s * .37, 0, 1.06); return plate(oct(.75, 1.0, .15), .25, p, s * .37, .06); }), 'silver', 3);
+    add('EvclNeckwrapTab', [sheet(10, 2, (s, q) => pt(lerp(-.34, .34, s), (q - .5) * .4, 1.1 - .1 * Math.sin(s * Math.PI)))], 'charcoal', 3);
   }
 
   if (id === 'ridgewrist') {
