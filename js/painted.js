@@ -19,6 +19,7 @@ function paintPalette(name) {
   return { m: hex, d: mix([22, 26, 52], .38), l: mix([255, 236, 196], .34), rough: { cloth: .93, suede: .9, leather: .62, gloss: .24, rubber: .72, metal: .36 }[kind] || .7, metal: kind === 'metal' ? .55 : 0, kind };
 }
 function paintedMat(name) {
+  if (name.startsWith('print:')) return printMat(name.slice(6));
   if (PAINT_MATS.has(name)) return PAINT_MATS.get(name);
   const p = paintPalette(name), N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
   const c = cv.getContext('2d'); let seed = [...name].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7);

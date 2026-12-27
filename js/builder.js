@@ -2677,6 +2677,7 @@ function buildClothMH(S, res) {
   if (T && S.sleeveRoll && T.sl > .9 && !['turnout', 'puffer', 'jersey'].includes(S.top)) { T.sl = .60; T.rolled = true; }
   // Tops that hang below the waist get one piece of cloth around both legs, down to this height (built after the pants).
   const tailHem = {coat:.40,turnout:.44,tunic:.44,workcoat:.50,rainjacket:.465,suit:.47,dress:.30}[S.top] ? (S.evcl === 'longcoat' ? (J[14].y + 2 * H / 70) / H : {coat:.40,turnout:.44,tunic:.44,workcoat:.50,rainjacket:.465,suit:.47,dress:.30}[S.top]) : 0;
+  if (T && S.print && PRINT_ITEMS[S.print] && PRINT_ITEMS[S.print].sleeve) T.sl = PRINT_ITEMS[S.print].sleeve;
   if(T && outerTop && !shirtTop) T.o=Math.max(T.o,S.top==='turnout'?.020:S.top==='puffer'?.024:.014);
   T0 = () => T;
   let hoodieHem = null;
@@ -2999,6 +3000,7 @@ function buildClothMH(S, res) {
       stripOn(/^TopB?$/,'High-vis shoulder tape',[p=>Y(.008)-Math.abs(side*p[0]-Y(.068)),p=>p[1]-y],Y(.0018),tape);
     }
   }
+    if (S.print && typeof applyPrint === 'function') applyPrint({ S, H, J, Y, parts, stripOn });
     if (S.evcl && typeof evclSuit === 'function') evclSuit({ S, H, J, Y, parts, stripOn });
 if (S.top === 'turnout') for (const [i, y] of [Y(tailHem + .034), Y(.665)].entries())
     stripOn(/^(TopB?|TopTail)$/, 'TurnoutReflective' + i, [(p, b) => ARM.has(b) ? -1 : p[1] - y + Y(.0105), p => y + Y(.0105) - p[1]], Y(.0012), { ck: 'topReflectColor', tex: false });
