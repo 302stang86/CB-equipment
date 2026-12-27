@@ -377,6 +377,42 @@ function buildEvcl(k) {
       return { box: (p, depth, x = 0, y = 0, z = 0, bevel = .06, holes = []) => put(plate(p, depth, [x * u, y * u, z * u], 0, bevel, 0, holes)), dot: (x, y, z, r = .1) => put(rivet([x * u, y * u, z * u], r)) }; };
     return { bi, frame, centre, len }; };
 
+  if (String(id).startsWith('lg_')) { /* leg frames: rays go outward from inside the limb, so the other leg is never picked up */
+    /* armor worn over trousers is measured on the trousers as well as the skin */
+    /* binned surface samples instead of rays: trousers are too dense to raycast. Points are vertices, edge midpoints and face centres */
+    const pts = [];
+    for (const g of [skin[0].geometry, ...parts.filter(p => /^Bottom/.test(p.name || '') && p.geo).map(p => p.geo)]) {
+      const P = g.attributes.position, I = g.index ? g.index.array : null, n = I ? I.length : P.count;
+      for (let f = 0; f < n; f += 3) { const q = [0, 1, 2].map(k => { const v = I ? I[f + k] : f + k; return [P.getX(v), P.getY(v), P.getZ(v)]; });
+        pts.push(...q, q[0].map((v, k) => (v + q[1][k] + q[2][k]) / 3));
+        for (let k = 0; k < 3; k++) pts.push(q[k].map((v, c) => (v + q[(k + 1) % 3][c]) / 2)); } }
+    const fill = (g, W, H, fallback) => { for (let pass = 0; pass < 30 && g.some(v => !v); pass++) { const src = g.slice(); for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) if (!src[i * W + j]) { let sum = 0, c = 0; for (const [a, b] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) { if (a < 0 || a >= H) continue; const v = src[a * W + (b + W) % W]; if (v) { sum += v; c++; } } if (c) g[i * W + j] = sum / c; } } for (let k = 0; k < g.length; k++) if (!g[k]) g[k] = fallback; return g; };
+    const limb = (bi, max) => { const e = V(J[bi].x, J[bi].y, J[bi].z), w = V(J[bi + 1].x, J[bi + 1].y, J[bi + 1].z), d = w.clone().sub(e).normalize(), n0 = V(0, 0, 1); n0.addScaledVector(d, -n0.dot(d)).normalize(); const m0 = d.clone().cross(n0).normalize(), ray = new THREE.Raycaster();
+      const dirOf = th => n0.clone().multiplyScalar(Math.cos(th)).addScaledVector(m0, Math.sin(th));
+      const grid = new Array(41 * 48).fill(0), ax = w.clone().sub(e), L2 = ax.lengthSq(), side = bi < 16 ? 1 : -1;
+      for (const p of pts) { if (p[0] * side <= 0) continue; const x = p[0] - e.x, y = p[1] - e.y, z = p[2] - e.z, t = (x * ax.x + y * ax.y + z * ax.z) / L2; if (t < -.02 || t > 1.02) continue;
+        const rx = x - ax.x * t, ry = y - ax.y * t, rz = z - ax.z * t, r = Math.hypot(rx, ry, rz); if (r > max * u) continue;
+        const th = Math.atan2(rx * m0.x + ry * m0.y + rz * m0.z, rx * n0.x + ry * n0.y + rz * n0.z), i = Math.min(40, Math.max(0, Math.round(t * 40))), j = (Math.round(th / (2 * Math.PI) * 48) + 48) % 48;
+        if (r > grid[i * 48 + j]) grid[i * 48 + j] = Math.max(1.1 * u, r); }
+      fill(grid, 48, 41, 2 * u);
+      const cast = (i, j) => grid[Math.min(40, Math.max(0, i)) * 48 + j];
+      const radius = (t, th) => { const x = t * 40, y = th / (2 * Math.PI) * 48, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, J0 = ((j % 48) + 48) % 48, J1 = (J0 + 1) % 48;
+        return (cast(i, J0) * (1 - a) + cast(i + 1, J0) * a) * (1 - b) + (cast(i, J1) * (1 - a) + cast(i + 1, J1) * a) * b; };
+      const at3 = (t, th, o = 0) => e.clone().lerp(w, t).addScaledVector(dirOf(th), radius(t, th) + o * u).toArray(), len = e.distanceTo(w), dt = x => x * u / len;
+      const band = (t, wide, o, th0 = 0, th1 = 2 * Math.PI, thick = .14) => { const na = 48, P = (s, q, k) => at3(t + dt(wide) * (q - .5), lerp(th0, th1, s), o + k * thick);
+        return [sheet(na, 2, (s, q) => P(s, q, 1)), sheet(na, 1, (s, q) => P(s, 0, q)), sheet(na, 1, (s, q) => P(s, 1, 1 - q)), sheet(2, 1, (s, q) => P(0, s, q)), sheet(2, 1, (s, q) => P(1, s, q))]; };
+      const frame = (t, th, lift) => { const Z = dirOf(th).normalize(), Y = d.clone().negate(), X = Y.clone().cross(Z).normalize(), M = new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(e.clone().lerp(w, t).addScaledVector(Z, radius(t, th) + lift * u)), put = g => { g.applyMatrix4(M); return g; };
+        return { box: (pts, depth, x = 0, y = 0, z = 0, bevel = .06, holes = []) => put(plate(pts, depth, [x * u, y * u, z * u], 0, bevel, 0, holes)), dot: (x, y, z, r = .1) => put(rivet([x * u, y * u, z * u], r)) }; };
+      return { bi, band, frame, at3, dt }; };
+    /* round the hips: y in inches below the top of the hips, a = 0 in front */
+    const top = J[0].y + 1.3 * u, wg = new Array(40 * 72).fill(0);
+    for (const p of pts) { const i = Math.round((top - p[1]) / (.5 * u)); if (i < 0 || i >= 40) continue; const x = p[0] - J[0].x, z = p[2] - J[0].z, r = Math.hypot(x, z); if (r > 9 * u) continue; const j = (Math.round(Math.atan2(x, z) / (2 * Math.PI) * 72) + 72) % 72; if (r > wg[i * 72 + j]) wg[i * 72 + j] = r; }
+    fill(wg, 72, 40, 5 * u);
+    const wcast = (i, j) => wg[Math.min(39, i) * 72 + j];
+    const waist = (y, a, o) => { const down = -y, i = Math.max(0, Math.round(down / .5)); let j = Math.round(a / (2 * Math.PI) * 72); j = ((j % 72) + 72) % 72; let r = 0; for (let q = 0; q <= Math.min(i, 8); q++) r = Math.max(r, wcast(q, j)); r = Math.max(r, wcast(i, j)) + o * u; return [J[0].x + Math.sin(a) * r, top + y * u, J[0].z + Math.cos(a) * r]; };
+    legArmor({ id, add, thigh: left => limb(left ? 13 : 16, 5.4), shin: left => limb(left ? 14 : 17, 4.6), buckle, rivet, sheet, oct, plate, u, lerp, waist, V: (x, y, z) => new THREE.Vector3(x, y, z) });
+  }
+
   if (String(id).startsWith('aa_')) { /* the upper arm uses the same frame as the forearm, from shoulder to elbow */
     const arm = (bi) => { const e = V(J[bi].x, J[bi].y, J[bi].z), w = V(J[bi + 1].x, J[bi + 1].y, J[bi + 1].z), d = w.clone().sub(e).normalize();
       const n0 = bi === 6 || bi === 10 ? V(bi === 6 ? 1 : -1, .25, .1) : V(0, 1, .75); n0.addScaledVector(d, -n0.dot(d)).normalize(); const m0 = d.clone().cross(n0).normalize(), ray = new THREE.Raycaster(), max = (bi === 6 || bi === 10 ? 2.6 : 2.6) * u;
