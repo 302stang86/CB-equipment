@@ -2676,7 +2676,7 @@ function buildClothMH(S, res) {
   /* sleeves rolled up: the sleeve ends below the elbow and a thick soft cuff is added */
   if (T && S.sleeveRoll && T.sl > .9 && !['turnout', 'puffer', 'jersey'].includes(S.top)) { T.sl = .60; T.rolled = true; }
   // Tops that hang below the waist get one piece of cloth around both legs, down to this height (built after the pants).
-  const tailHem = {coat:.40,turnout:.44,tunic:.44,workcoat:.50,rainjacket:.465,suit:.47,dress:.30}[S.top] || 0;
+  const tailHem = {coat:.40,turnout:.44,tunic:.44,workcoat:.50,rainjacket:.465,suit:.47,dress:.30}[S.top] ? (S.evcl === 'longcoat' ? (J[14].y + 2 * H / 70) / H : {coat:.40,turnout:.44,tunic:.44,workcoat:.50,rainjacket:.465,suit:.47,dress:.30}[S.top]) : 0;
   if(T && outerTop && !shirtTop) T.o=Math.max(T.o,S.top==='turnout'?.020:S.top==='puffer'?.024:.014);
   T0 = () => T;
   let hoodieHem = null;
@@ -2961,7 +2961,7 @@ function buildClothMH(S, res) {
   if (T && tailHem) {
     const zc = J[0].z, N = 72, yTop = waist + Y(.006), yEnd = Y(tailHem), NR = clamp(Math.ceil((yTop - yEnd) / Y(.011)), 5, 24), caster = new SliceRaycaster();
     const shirt = outerReach(caster, partMeshes(/^TopB?$/), zc), under = outerReach(caster, [skinMesh(), ...partMeshes(/^Bottom/)], zc);
-    const ease = Y(outerTop ? .008 : .005), flare = Y({ coat: .012, turnout: .014, workcoat: .004, tunic: .010, rainjacket: .012, suit: .005, dress: .034 }[S.top]), rings = [];
+    const ease = Y(S.evcl === 'longcoat' ? .019 : outerTop ? .008 : .005), flare = Y({ coat: .012, turnout: .014, workcoat: .004, tunic: .010, rainjacket: .012, suit: .005, dress: .034 }[S.top]), rings = [];
     for (let j = 0; j <= NR; j++) { const u = j / NR, y = lerp(yTop, yEnd, u), angles = Array.from({ length: N }, (_, i) => i / N * 2 * Math.PI);
       const least = tautRing(angles.map(a => under(a, y))).map(x => x + Y(.0035)); let r = least.map(x => x + ease - Y(.0035));
       if (j < 2) { const s = tautRing(angles.map(a => shirt(a, Math.max(y, topHemY + Y(.002))))); r = r.map((x, i) => Math.max(s[i] + Y(.0012), j ? x : 0)); }
@@ -2999,7 +2999,8 @@ function buildClothMH(S, res) {
       stripOn(/^TopB?$/,'High-vis shoulder tape',[p=>Y(.008)-Math.abs(side*p[0]-Y(.068)),p=>p[1]-y],Y(.0018),tape);
     }
   }
-  if (S.top === 'turnout') for (const [i, y] of [Y(tailHem + .034), Y(.665)].entries())
+    if (S.evcl && typeof evclSuit === 'function') evclSuit({ S, H, J, Y, parts, stripOn });
+if (S.top === 'turnout') for (const [i, y] of [Y(tailHem + .034), Y(.665)].entries())
     stripOn(/^(TopB?|TopTail)$/, 'TurnoutReflective' + i, [(p, b) => ARM.has(b) ? -1 : p[1] - y + Y(.0105), p => y + Y(.0105) - p[1]], Y(.0012), { ck: 'topReflectColor', tex: false });
 if (S.top === 'turnout') { const ax = [6, 7, 8].map(j => Math.abs(J[j].x)); for (const xr of [lerp(ax[0], ax[1], .58), lerp(ax[1], ax[2], .62)]) stripOn(/^TopB?$/, 'TurnoutReflectiveSleeve', [(p, b) => ARM.has(b) ? Math.abs(p[0]) - xr + Y(.0105) : -1, p => xr + Y(.0105) - Math.abs(p[0])], Y(.0012), { ck: 'topReflectColor', tex: false }); }
 

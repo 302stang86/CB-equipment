@@ -1,6 +1,120 @@
 /* Equipment Visual Construction Library (EVCL) gear: rigid head and face items built to the written sizes.
    Sizes are inches on a 70 inch adult. Wearer's right is -x, the face looks toward +z. */
-const EVCL_PAINT = { charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', cream: '#c3b5a0|cloth', lime: '#b6d94b|gloss', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
+const EVCL_PAINT = { sapphire: '#527e9f|cloth', civic: '#3a3e47|cloth', charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', cream: '#c3b5a0|cloth', lime: '#b6d94b|gloss', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
+
+/* ---- groups 9 and 10: colour blocking cut from the garment itself, so it bends with the cloth ---- */
+function evclSuit(k) {
+  const { S, H, J, Y, parts, stripOn } = k, id = S.evcl, u = H / 70;
+  if (!['longcoat', 'impactsuit', 'liner', 'foldsuit', 'orbital', 'civicjacket', 'civictrousers', 'civicshirt'].includes(id)) return;
+  const za = (J[2].z + J[3].z) / 2, sy = J[6].y + 2 * u, waist = J[0].y + 1.3 * u;
+  const TOP = /^(Top|TopB)$/, BOT = /^(Bottom|BottomB)$/, ALL = /^(Top|TopB|Bottom|BottomB)$/, TAIL = /^TopTail$/;
+  const isArm = b => b === 6 || b === 7 || b === 10 || b === 11, isLeg = b => b >= 13, isBody = b => !isArm(b) && !isLeg(b) && b !== 4;
+  const ax = Math.abs(J[6].x), aw = Math.abs(J[8].x), armU = p => (Math.abs(p[0]) - ax) / (aw - ax), legU = p => (J[13].y - p[1]) / (J[13].y - J[15].y);
+  let n = 0;
+  const cut = (src, fields, c, lift = .0013) => stripOn(src, 'EvclSuit' + (n++), fields, Y(lift), { c, ck: null, tex: false });
+  const body = (p, b) => isBody(b) ? 1 : -1, arm = (p, b) => isArm(b) ? 1 : -1, leg = (p, b) => isLeg(b) ? 1 : -1;
+  const front = p => p[2] - za, back = p => za - p[2];
+  /* a convex shape on the trunk: corners in inches, x from the middle, y down from the shoulders; side 1 front, -1 back */
+  const shape = (pts, side, c, lift, mirror = false, src = ALL) => {
+    for (const m of mirror ? [1, -1] : [1]) { const P = pts.map(([x, y]) => [m * x * u, sy + y * u]);
+      let area = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; area += a[0] * b[1] - b[0] * a[1]; });
+      const sign = area > 0 ? 1 : -1;
+      cut(src, [body, side > 0 ? front : back, ...P.map((a, i) => { const b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return p => sign * (dx * (p[1] - a[1]) - dy * (p[0] - a[0])) / l; })], c, lift); } };
+  /* a stripe through a list of points */
+  const pipe = (pts, w, side, c, lift, mirror = true, src = ALL) => { for (let i = 0; i + 1 < pts.length; i++) { const [ax0, ay] = pts[i], [bx, by] = pts[i + 1], dx = bx - ax0, dy = by - ay, l = Math.hypot(dx, dy), nx = -dy / l * w / 2, ny = dx / l * w / 2, ex = dx / l * w * .4, ey = dy / l * w * .4;
+      shape([[ax0 - ex + nx, ay - ey + ny], [bx + ex + nx, by + ey + ny], [bx + ex - nx, by + ey - ny], [ax0 - ex - nx, ay - ey - ny]], side, c, lift, mirror, src); } };
+  /* rings round the arms and legs between two fractions of the limb */
+  const armBand = (a, b, c, lift, src = TOP) => cut(src, [arm, p => armU(p) - a, p => b - armU(p)], c, lift);
+  const legBand = (a, b, c, lift, src = BOT) => cut(src, [leg, p => legU(p) - a, p => b - legU(p)], c, lift);
+  /* a stripe down the outer side of the arms (top) and legs (side), and patches on them */
+  const legAng = p => Math.atan2(p[2] - J[13].z, Math.abs(p[0]) - Math.abs(lerp(J[13].x, J[15].x, clamp(legU(p), 0, 1))));
+  const legPatch = (u0, u1, a0, a1, c, lift) => cut(BOT, [leg, p => legU(p) - u0, p => u1 - legU(p), p => (legAng(p) - a0) * .1, p => (a1 - legAng(p)) * .1], c, lift);
+  const armTop = (u0, u1, half, c, lift) => cut(TOP, [arm, p => armU(p) - u0, p => u1 - armU(p), p => p[1] - (J[6].y - half * u)], c, lift);
+  const belowWaist = (a, b) => (p) => Math.min(p[1] - (waist - a * u), (waist - b * u) - p[1]);
+
+  if (id === 'longcoat') {
+    const sand = '#ae9470', dark = '#272d35', seam = '#849db0';
+    armBand(.84, 1.2, sand, .0022); armBand(.83, .845, dark, .0026); armBand(.965, .98, dark, .0026);
+    const hemY = J[14].y + 2 * u;
+    cut(TAIL, [p => hemY + 3.4 * u - p[1]], '#735b43', .0018); cut(TAIL, [p => hemY + 3.7 * u - p[1], p => p[1] - (hemY + 3.4 * u)], sand, .002);
+    /* back vent from the hem and side slits, painted as dark openings */
+    cut(TAIL, [back, p => Math.min(.02 * u + (hemY + 8 * u - p[1]) * .09, .75 * u) - Math.abs(p[0]), p => hemY + 8 * u - p[1]], '#15181d', .0026);
+    for (const s of [1, -1]) cut(TAIL, [p => s * p[0], p => .16 * u - Math.abs(p[2] - za), p => hemY + 5 * u - p[1]], '#15181d', .0026);
+    for (const s of [1, -1]) cut(TAIL, [front, p => .12 * u - Math.abs(s * p[0] - 1.1 * u)], sand, .0023);
+    shape([[-7.5, -1], [7.5, -1], [6.2, -4.2], [-6.2, -4.2]], -1, '#2c3447', .002, false, TOP);
+    pipe([[6.2, -4.2], [0, -4.6]], .3, -1, sand, .0028, true, TOP); pipe([[0, -4.6], [0, -15]], .18, -1, dark, .0028, false, TOP);
+    pipe([[4.3, -3], [2.9, -9], [2.4, -15]], .3, 1, seam, .0022, true, TOP);
+  }
+
+  if (id === 'impactsuit') {
+    const slate = '#466b91', rust = '#b16f59', shade = '#323d55';
+    shape([[.35, -2.9], [5.4, -2.4], [5.2, -5.6], [3.2, -6.9], [.35, -6.0]], 1, rust, .0016, true);
+    shape([[.7, -3.25], [5.0, -2.8], [4.8, -5.35], [3.15, -6.45], [.7, -5.7]], 1, slate, .0024, true);
+    shape([[.3, -7.0], [3.4, -7.8], [2.6, -13.2], [.3, -14]], 1, shade, .0016, true);
+    pipe([[3.6, -7.8], [2.8, -13.6], [4.6, -17]], .35, 1, rust, .0022);
+    /* segmented spine */
+    for (let i = 0; i < 6; i++) { const y = -2.6 - i * 2.1; shape([[-1.05, y], [1.05, y], [.8, y - 1.75], [-.8, y - 1.75]], -1, slate, .0022); shape([[-.3, y - .3], [.3, y - .3], [.25, y - 1.4], [-.25, y - 1.4]], -1, shade, .003); }
+    pipe([[1.5, -2], [5.6, -3.4], [3.4, -8], [1.4, -15.5]], .35, -1, rust, .0018);
+    shape([[1.2, -16.2], [5.6, -15.4], [5.0, -18.6], [1.4, -19.2]], -1, shade, .0018, true);
+    /* elbows, knees, thighs, shins */
+    armTop(0, .34, .2, slate, .0016); armBand(.42, .47, rust, .0016); armBand(.47, .58, shade, .0016); armBand(.58, .63, rust, .0016); armTop(.68, .98, .1, slate, .0016); armBand(.955, .99, rust, .0022);
+    legPatch(.04, .40, -.75, .75, slate, .0016); legPatch(.02, .43, .8, .93, rust, .0018); legPatch(.43, .47, -3.2, 3.2, rust, .0018); legPatch(.47, .55, .55, 2.6, shade, .0018); legPatch(.55, .59, -3.2, 3.2, rust, .0018);
+    legPatch(.64, .93, .7, 2.4, slate, .0016); legPatch(.64, .93, .55, .7, rust, .0018); legPatch(.64, .93, 2.4, 2.55, rust, .0018);
+  }
+
+  if (id === 'liner') {
+    const cream = '#c3b5a0', slate = '#466b91', deep = '#4e6350';
+    pipe([[.9, -.6], [5.4, -2.2], [5.0, -7], [3.0, -11], [3.8, -15], [4.6, -19]], .26, 1, cream, .002);
+    pipe([[.9, -.6], [5.4, -2.2], [3.4, -8], [2.2, -13], [3.8, -18.5]], .26, -1, cream, .002);
+    pipe([[0, -1], [0, -19]], .5, -1, slate, .0016, false); pipe([[0, -1], [0, -19]], .12, -1, cream, .0026, false);
+    shape([[-5.4, -2.2], [5.4, -2.2], [3.2, -5.2], [-3.2, -5.2]], -1, deep, .0014); pipe([[0, -5.2], [3.2, -5.2], [5.4, -2.2]], .26, -1, cream, .0024);
+    pipe([[0, -10.6], [3.6, -12.4]], .24, 1, cream, .0022);
+    for (const t of [.45, .49, .53, .57]) { armBand(t, t + .022, deep, .0018); }
+    armBand(.425, .442, cream, .002); armBand(.592, .609, cream, .002); armBand(.93, .99, deep, .0016); armBand(.92, .935, cream, .0022);
+    cut(TOP, [arm, p => armU(p) - .02, p => .41 - armU(p), p => .14 * u - Math.abs(p[2] - J[6].z), p => p[1] - J[6].y], cream, .0022);
+    legPatch(.42, .60, .55, 2.6, slate, .0016); for (const t of [.45, .49, .53, .57]) legPatch(t, t + .014, .55, 2.6, deep, .0024);
+    legPatch(.405, .42, -3.2, 3.2, cream, .002); legPatch(.60, .615, -3.2, 3.2, cream, .002);
+    legPatch(.02, .40, -.12, .12, cream, .002); legPatch(.62, .94, -.12, .12, cream, .002); legBand(.93, .99, deep, .0018); legBand(.915, .93, cream, .0024);
+    cut(ALL, [body, p => .3 * u - Math.abs(p[1] - (waist - 2.5 * u))], cream, .0018);
+  }
+
+  if (id === 'foldsuit') {
+    const ch = '#3a3f48', deep = '#804d40', khaki = '#8f7a5a';
+    shape([[1.0, -.6], [6.5, -1.2], [5.2, -9.5], [3.0, -13], [1.6, -5]], 1, ch, .0016, true, TOP);
+    shape([[-7.5, -1], [7.5, -1], [4.0, -8], [-4.0, -8]], -1, ch, .0016, false, TOP);
+    armTop(0, .30, -.2, ch, .0016); armBand(.43, .60, ch, .0016); armBand(.90, .99, '#272d35', .002);
+    for (const t of [.44, .50, .56]) armBand(t, t + .012, '#272d35', .0024);
+    legPatch(.40, .63, .4, 2.75, ch, .0016); legPatch(.06, .30, -.6, .6, ch, .0016); legPatch(.90, .995, -3.2, 3.2, '#272d35', .002);
+    for (const t of [.38, .65]) legPatch(t, t + .012, -3.2, 3.2, deep, .0022);
+    cut(ALL, [body, belowWaist(1.0, -.6)], '#272d35', .003);
+    pipe([[0, -1.5], [0, -19]], .3, 1, khaki, .0026, false, ALL);
+  }
+
+  if (id === 'orbital') {
+    const teal = '#55959a', tdeep = '#31545b', line = '#899da4', dark = '#4f606a';
+    shape([[1.3, -.2], [8.5, -.4], [8.5, -3.6], [3.6, -4.4]], 1, teal, .0018, true, TOP);
+    shape([[1.3, -.2], [8.5, -.4], [8.5, -3.0], [0, -5.2], [0, -.6]], -1, teal, .0018, true, TOP);
+    pipe([[8.5, -3.6], [3.6, -4.4], [1.3, -.2]], .22, 1, tdeep, .0026, true, TOP); pipe([[8.5, -3.0], [0, -5.2]], .22, -1, tdeep, .0026, true, TOP);
+    armTop(0, .34, -.1, teal, .0018); armBand(.90, .985, dark, .002); armBand(.47, .485, line, .0022); armBand(.555, .57, line, .0022);
+    legPatch(.43, .61, .55, 2.6, line, .0016); legBand(.90, .99, dark, .002);
+    pipe([[0, -5.2], [0, -19]], .14, -1, line, .0022, false);
+    pipe([[3.4, -10], [2.2, -14.5]], .14, 1, line, .0022);
+  }
+
+  if (id === 'civicjacket') {
+    const sapphire = '#527e9f', crease = '#2c3038';
+    armBand(.955, .97, sapphire, .002);
+    pipe([[0, -2], [0, -16]], .12, -1, crease, .0022, false, TOP);
+    const hemY = .47 * H;
+    cut(TAIL, [back, p => .12 * u - Math.abs(p[0]), p => hemY + 6 * u - p[1]], '#15181d', .0026);
+    for (const s of [1, -1]) cut(TAIL, [back, p => 1.8 * u - Math.abs(s * p[0] - 3.4 * u), p => .16 * u - Math.abs(p[1] - (hemY + 4.4 * u))], '#4a505c', .0024);
+  }
+
+  if (id === 'civictrousers') {
+    const crease = '#5a606c';
+    legPatch(.08, .985, 1.54, 1.62, '#4a505c', .0016); legPatch(.08, .985, -1.62, -1.54, '#353a44', .0016);
+  }
+}
 
 function buildEvcl(k) {
   const { S, H, B, parts, rigid, merge, lerp, cz, res, skinMesh, J, addSheet } = k, u = H / 70, id = S.evcl;
@@ -1017,6 +1131,210 @@ function buildEvcl(k) {
       const zt = tip - 1.5 * u, zg = tip - 3.0 * u, line = (z, w, o) => [-1.7, -.9, 0, .9, 1.7].map(x => down(a0.x + x * u * w, z, o));
       add('EvclBootToeSeam' + n, [flat(line(zt, 1, .04), .22, .08, upward)], 'khaki', fb);
       add('EvclBootGroove' + n, [flat(line(zg, 1.05, .03), .18, .06, upward)], 'black', fb);
+    }
+  }
+
+  /* ---- groups 9 and 10: hardware and shells over the suits ---- */
+  if (['longcoat', 'impactsuit', 'liner', 'foldsuit', 'foldshells', 'orbital', 'civicjacket', 'civicshirt', 'civictrousers'].includes(id)) {
+    const za = (J[2].z + J[3].z) / 2, ray = new THREE.Raycaster();
+    const cloth = [...skin, ...parts.filter(p => /^(Top|Bottom)/.test(p.name || '') && p.geo).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))];
+    const sy = J[6].y + 2 * u, waist = J[0].y + 1.3 * u;
+    const hit = (x, y, side) => { ray.set(V3(x, y, za + side * .4 * H), V3(0, 0, -side)); const h = ray.intersectObjects(cloth, false)[0]; return h ? h.point.z : za + side * 4 * u; };
+    /* a point on the front (side 1) or back of the clothing: x and y in inches, y from the shoulders */
+    const on = (side, x, y, o = 0) => [x * u, sy + y * u, hit(x * u, sy + y * u, side) + side * o * u];
+    /* a flat piece standing clear of the highest cloth under it */
+    const flat = (side, x, y, w, h, d, o = 0, c) => { let z = null; for (const i of [-.45, 0, .45]) for (const j of [-.45, 0, .45]) { const v = hit((x + i * w) * u, sy + (y + j * h) * u, side); if (z === null || v * side > z * side) z = v; }
+      return plate(oct(w, h, c ?? Math.min(w, h) * .2), d, [x * u, sy + y * u, z + side * (d / 2 + o) * u], side > 0 ? 0 : Math.PI, Math.min(.1, d * .3)); };
+    const dot = (side, x, y, o = .1, r = .16) => rivet(on(side, x, y, o), r);
+    /* a soft pad that follows the cloth, from an outline given as left and right edges at top and bottom */
+    const pad = (side, x, y, w, h, o, t, taper = 0) => { const P = (s, q, d) => on(side, x + (s - .5) * w * (1 - taper * (1 - q)), y + (q - .5) * h, d);
+      return [sheet(10, 10, (s, q) => P(s, q, o + t), side < 0), sheet(10, 1, (s, q) => P(s, 0, o + q * t)), sheet(10, 1, (s, q) => P(s, 1, o + q * t)), sheet(10, 1, (s, q) => P(0, s, o + q * t)), sheet(10, 1, (s, q) => P(1, s, o + q * t))]; };
+    /* a belt round the clothing */
+    const beltRound = (y, h, o, t, paint) => { const N = 72, raw = Array.from({ length: N }, (_, i) => { const a = i / N * 2 * Math.PI; let r = 0; for (const d of [-h / 2, 0, h / 2]) { const yy = y + d * u; ray.set(V3(Math.sin(a) * 14 * u, yy, za + Math.cos(a) * 14 * u), V3(-Math.sin(a), 0, -Math.cos(a))); const q = ray.intersectObjects(cloth, false)[0]; if (q) r = Math.max(r, 14 * u - q.distance); } return r || 6 * u; });
+      const env = raw.map((v, i) => Math.max(v, (raw[(i + N - 2) % N] + raw[(i + N - 1) % N] + v + raw[(i + 1) % N] + raw[(i + 2) % N]) / 5));
+      const rAt = a => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * N, i = x | 0; return lerp(env[i % N], env[(i + 1) % N], x - i); };
+      const pt = (a, v, d) => { const r = rAt(a) + d * u; return [Math.sin(a) * r, y + v * u, za + Math.cos(a) * r]; };
+      return [sheet(72, 1, (s, q) => pt(s * 2 * Math.PI, (q - .5) * h, o + t)), sheet(72, 1, (s, q) => pt(s * 2 * Math.PI, -h / 2, o + q * t), true), sheet(72, 1, (s, q) => pt(s * 2 * Math.PI, h / 2, o + (1 - q) * t), true)]; };
+    const wy = (waist - sy) / u;
+
+    if (id === 'longcoat') {
+      for (const s of [1, -1]) { const n = s > 0 ? 'L' : 'R';
+        /* broad sand lapels and a tall collar leaf */
+        const L = [[s * 1.0, -.3], [s * 4.4, -1.6], [s * 3.1, -3.2], [s * 3.7, -3.7], [s * .5, -9.6]];
+        const lap = sheet(12, 12, (a, b) => { const y = lerp(-.3, -9.6, b), xo = y > -1.6 ? lerp(1.0, 4.4, (-.3 - y) / 1.3) : y > -3.2 ? lerp(4.4, 3.1, (-1.6 - y) / 1.6) : y > -3.7 ? lerp(3.1, 3.7, (-3.2 - y) / .5) : lerp(3.7, .5, (-3.7 - y) / 5.9), xi = lerp(.55, .2, b); return on(1, s * lerp(xi, Math.max(xi + .2, xo), a), y, .62 - .14 * a); }, s < 0);
+        add('EvclCoatLapel' + n, [lap], 'khaki', 2);
+        add('EvclCoatClosure' + n, [flat(1, s * .9, -10.6 - (s < 0 ? 2.2 : 0), 1.9, .9, .25, .1)], 'ochre', 2);
+        add('EvclCoatPocketFlap' + n, [...pad(1, s * 3.8, wy - 2.0, 4.2, 1.7, .08, .24), ...pad(1, s * 3.6, wy + 3.8, 3.4, .5, .08, .18)], 'slateDark', 1);
+        add('EvclCoatPocketSnap' + n, [dot(1, s * 3.8, wy - 2.4, .36, .22)], 'silver', 1); }
+      add('EvclCoatClosureSnaps', [dot(1, 1.5, -10.6, .45), dot(1, -1.5, -12.8, .45), dot(1, .3, -10.6, .45), dot(1, -.3, -12.8, .45)], 'silver', 2);
+      /* standing collar round the back and sides of the neck */
+      const cy = J[3].y, rr = a => Math.max(around(a, cy, nz, .1 * H) || 2.4 * u, around(a, cy + .8 * u, nz, .1 * H) || 0) + .45 * u;
+      const col = (s, q, d) => { const a = lerp(.75, 2 * Math.PI - .75, s), r = rr(a) + (q * .55 + d) * u; return [Math.sin(a) * r, cy - .5 * u + q * 1.8 * u - .5 * u * Math.max(0, Math.cos(a)), nz + Math.cos(a) * r]; };
+      add('EvclCoatCollar', [sheet(48, 4, (s, q) => col(s, q, .2), true), sheet(48, 4, (s, q) => col(s, q, 0)), sheet(48, 1, (s, q) => col(s, 1, q * .2), true)], 'khaki', 3);
+    }
+
+    if (id === 'impactsuit') {
+      add('EvclImpactCellFrame', [flat(1, 0, -5.4, 2.9, 2.6, .35, .05, .7)], 'slateDark', 2);
+      add('EvclImpactCells', [flat(1, 0, -4.85, 1.9, .65, .25, .42), flat(1, 0, -5.65, 1.5, .55, .25, .42), flat(1, 0, -6.35, 1.0, .4, .25, .42)], 'lime', 2);
+      for (const s of [1, -1]) add('EvclImpactHipCell' + (s > 0 ? 'L' : 'R'), [flat(1, s * 4.6, wy - 3.2, .75, .5, .22, .05), flat(1, s * 4.6, wy - 4.0, .75, .5, .22, .05)], 'lime', s > 0 ? 13 : 16);
+      add('EvclImpactCollar', beltRound(J[3].y - .1 * u, .9, -3.2, .18, 'charcoal').filter(() => false), 'charcoal', 3);
+      add('EvclImpactZip', [flat(1, 0, -2.2, .35, 2.4, .2, .05), flat(1, 0, -3.3, .6, .5, .3, .08)], 'silver', 2);
+      add('EvclImpactHipFlex', beltRound(waist - .2 * u, 1.3, .05, .22), 'rustDeep', 0);
+      add('EvclImpactBelt', [flat(1, 0, wy - .2, 2.2, 1.5, .4, .25)], 'slate', 0);
+    }
+
+    if (id === 'liner') {
+      add('EvclLinerSeal', [flat(1, 0, -1.6, .45, 1.0, .2, .05)], 'silver', 2);
+      add('EvclLinerClosure', [pad(-1, 0, -9, .55, 14, .08, .16)].flat(), 'cream', 2);
+    }
+
+    if (id === 'foldsuit') {
+      add('EvclFoldZip', [flat(1, 0, -2.4, .55, .9, .25, .08)], 'silver', 2);
+      add('EvclFoldBelt', beltRound(waist - .1 * u, 1.3, .12, .2), 'black', 0);
+      add('EvclFoldBeltBuckle', [flat(1, 0, wy - .1, 2.1, 1.6, .35, .35)], 'silver', 0);
+      for (const s of [1, -1]) add('EvclFoldChestFlap' + (s > 0 ? 'L' : 'R'), [flat(1, s * 3.0, -5.4, 2.6, .9, .25, .06)], 'rustDeep', 2);
+    }
+
+    if (id === 'foldshells') {
+      const top = x => { ray.set(V3(x, J[4].y + 6 * u, za), V3(0, -1, 0)); const h = ray.intersectObjects(cloth, false)[0]; return h ? h.point.y : sy; };
+      for (const s of [1, -1]) { const n = s > 0 ? 'L' : 'R', arm = s > 0 ? 6 : 10;
+        /* shoulder shell: a cap over the deltoid, running from the collarbone out along the upper arm */
+        const x0 = 3.7 * u, x1 = Math.abs(J[6].x) + 4.2 * u, cy = J[6].y, cz0 = J[6].z;
+        const rad = (x, th) => { const dir = V3(0, Math.cos(th), Math.sin(th)); ray.set(V3(s * x, cy, cz0).addScaledVector(dir, 7 * u), dir.clone().negate()); const h = ray.intersectObjects(cloth, false)[0]; const r = h ? 7 * u - h.distance : 2.4 * u; return clamp(r, 1.9 * u, 3.6 * u); };
+        const RN = 8, TN = 18, grid = Array.from({ length: RN + 1 }, (_, i) => Array.from({ length: TN + 1 }, (_, j) => rad(Math.max(lerp(x0, x1, i / RN), Math.abs(J[6].x) - .6 * u), lerp(-1.75, 1.75, j / TN))));
+        for (let it = 0; it < 6; it++) for (let i = 1; i < RN; i++) for (let j = 1; j < TN; j++) grid[i][j] = Math.max(grid[i][j], (grid[i - 1][j] + grid[i + 1][j]) / 2, (grid[i][j - 1] + grid[i][j + 1]) / 2);
+        const P = (a, b, d) => { const i = a * RN, j = b * TN, i0 = Math.min(RN - 1, i | 0), j0 = Math.min(TN - 1, j | 0), r = lerp(lerp(grid[i0][j0], grid[i0][j0 + 1], j - j0), lerp(grid[i0 + 1][j0], grid[i0 + 1][j0 + 1], j - j0), i - i0) + d * u, th = lerp(-1.75, 1.75, b) * (1 - .22 * a * a);
+          return [s * lerp(x0, x1, a), cy + Math.cos(th) * r, cz0 + Math.sin(th) * r]; };
+        const shell = (a0, a1, o, t) => { const Q = (a, b, d) => P(lerp(a0, a1, a), b, d); return [sheet(10, 18, (a, b) => Q(a, b, o + t), s > 0), sheet(10, 18, (a, b) => Q(a, b, o), s < 0), sheet(10, 1, (a, q) => Q(a, 0, o + q * t)), sheet(10, 1, (a, q) => Q(a, 1, o + q * t)), sheet(18, 1, (b, q) => Q(0, b, o + q * t)), sheet(18, 1, (b, q) => Q(1, b, o + q * t))]; };
+        add('EvclShellShoulder' + n, shell(0, 1, .3, .3), 'sage', arm);
+        add('EvclShellShoulderRim' + n, shell(.84, 1, .62, .16), 'sageDark', arm);
+        add('EvclShellShoulderPins' + n, [[.15, .28], [.15, .72], [.72, .22], [.72, .78]].map(([a, b]) => rivet(P(a, b, .65), .2)), 'silver', arm);
+        add('EvclShellChest' + n, [flat(1, s * 3.6, -5.2, 3.9, 4.8, .35, .1, .9)], 'sage', 2);
+        add('EvclShellChestRidge' + n, [flat(1, s * 3.6, -4.2, 2.6, .5, .2, .5)], 'sageDark', 2);
+        add('EvclShellChestPins' + n, [dot(1, s * 2.3, -3.6, .75), dot(1, s * 4.9, -3.6, .75), dot(1, s * 4.9, -6.8, .75)], 'silver', 2);
+        add('EvclShellStrap' + n, [strap([on(1, s * 3.4, -3.0, .25), [s * 3.4 * u, top(s * 3.4 * u) + .45 * u, za], on(-1, s * 3.4, -3.0, .25)], 1.3, .18)], 'charcoal', 2);
+        /* hip panel hung from the belt */
+        const leg = s > 0 ? 13 : 16, hy = waist - 3.6 * u, hx = (() => { ray.set(V3(s * 16 * u, hy, J[13].z), V3(-s, 0, 0)); let h = ray.intersectObjects(cloth, false)[0]; return h ? Math.abs(h.point.x) : 6.5 * u; })();
+        add('EvclShellHip' + n, [plate(oct(3.2, 4.2, .7), .7, [s * (hx + .55 * u), hy, J[13].z], s * Math.PI / 2, .2)], 'sage', leg);
+        add('EvclShellHipFlap' + n, [plate(oct(3.4, 1.2, .3), .25, [s * (hx + 1.0 * u), hy + 1.5 * u, J[13].z], s * Math.PI / 2, .06)], 'sageDark', leg);
+        add('EvclShellHipPins' + n, [-1, 1].map(d => rivet([s * (hx + 1.17 * u), hy + 1.3 * u, J[13].z + d * 1.1 * u], .18)), 'silver', leg);
+        add('EvclShellHipHanger' + n, [plate(oct(1.1, 2.0, .2), .2, [s * (hx + .35 * u), waist - .9 * u, J[13].z], s * Math.PI / 2, .05)], 'charcoal', 0);
+      }
+      add('EvclShellYoke', [pad(-1, 0, -3.3, 8.5, 3.0, .12, .24, -.25)].flat(), 'charcoal', 2);
+      add('EvclShellBackUpper', [flat(-1, 0, -7.0, 5.2, 3.9, .4, .12, .9)], 'sage', 2);
+      add('EvclShellBackLower', [flat(-1, 0, -11.3, 4.6, 3.6, .4, .12, .9)], 'sage', 1);
+      add('EvclShellBackSeams', [flat(-1, 0, -7.0, 3.6, .35, .18, .55), flat(-1, 0, -11.3, 3.1, .35, .18, .55)], 'sageDark', 2);
+      add('EvclShellHipBelt', beltRound(waist - .1 * u, 1.0, .35, .16), 'khakiStrap', 0);
+      add('EvclShellHipBuckle', [flat(1, 0, wy - .1, 1.7, 1.3, .35, .55)], 'silver', 0);
+    }
+
+    if (id === 'orbital') {
+      add('EvclOrbitalZip', [flat(1, 0, -1.8, .5, .9, .25, .08)], 'silver', 2);
+      add('EvclOrbitalBelt', beltRound(waist - .1 * u, 1.3, .1, .18), 'slateDark', 0);
+      add('EvclOrbitalBeltBuckle', [flat(1, 0, wy - .1, 2.0, 1.5, .35, .3)], 'silver', 0);
+      for (const s of [1, -1]) { const n = s > 0 ? 'L' : 'R', leg = s > 0 ? 13 : 16;
+        add('EvclOrbitalChestFlap' + n, [flat(1, s * 3.2, -5.6, 3.6, 1.6, .28, .05)], 'silverPaint', 2);
+        add('EvclOrbitalChestPocket' + n, [flat(1, s * 3.2, -6.9, 3.4, 2.4, .15, .02)], 'silverPaint', 2);
+        add('EvclOrbitalChestSnap' + n, [dot(1, s * 3.2, -6.1, .55)], 'slateDark', 2);
+        /* thigh cargo pocket on the side front */
+        const y = J[13].y - .52 * (J[13].y - J[14].y) - 1.5 * u, a = s * .85, dir = V3(Math.sin(a), 0, Math.cos(a)), ax = lerp(J[leg].x, J[leg + 1].x, .6), az = J[leg].z;
+        const out = dy => { ray.set(V3(ax, y + dy * u, az).addScaledVector(dir, 6 * u), dir.clone().negate()); const h = ray.intersectObjects(cloth, false)[0]; return h ? 6 * u - h.distance : 3.2 * u; };
+        const r = Math.max(out(-1.6), out(0), out(1.6)) + .3 * u, at1 = (dy, o) => [ax + dir.x * (r + o * u), y + dy * u, az + dir.z * (r + o * u)];
+        add('EvclOrbitalCargo' + n, [plate(oct(3.8, 4.0, .6), .55, at1(0, 0), a, .18)], 'silverPaint', leg);
+        add('EvclOrbitalCargoFlap' + n, [plate(oct(4.1, 1.3, .3), .3, at1(1.8, .35), a, .08)], 'silverPaint', leg);
+        add('EvclOrbitalCargoSnap' + n, [rivet(at1(1.6, .55), .2)], 'slateDark', leg);
+        /* rear thigh pocket */
+        add('EvclOrbitalRearPocket' + n, [(() => { const x = lerp(J[leg].x, J[leg + 1].x, .4), yy = J[13].y - .45 * (J[13].y - J[14].y); let z = 1e9; for (const d of [-1.4, 0, 1.4]) { ray.set(V3(x, yy + d * u, az - .4 * H), V3(0, 0, 1)); const h = ray.intersectObjects(cloth, false)[0]; if (h) z = Math.min(z, h.point.z); } return plate(oct(3.8, 3.0, .5), .22, [x, yy, z - .12 * u], Math.PI, .06); })()], 'silverPaint', leg);
+        /* upper arm side panel */
+        const bx = Math.abs(J[6].x) + 4.2 * u; ray.set(V3(s * bx, J[6].y + 7 * u, J[6].z), V3(0, -1, 0)); const h = ray.intersectObjects(cloth, false)[0], ty = h ? h.point.y : J[6].y + 2 * u;
+        const tab = plate(oct(2.3, 1.1, .25), .25, [0, 0, 0], 0, .08); tab.rotateX(-Math.PI / 2); tab.translate(s * bx, ty + .12 * u, J[6].z);
+        add('EvclOrbitalArmTab' + n, [tab], 'teal', s > 0 ? 6 : 10); }
+    }
+
+    if (id === 'civicshirt') {
+      add('EvclShirtPlacket', [pad(1, 0, -8, .55, 12.5, .04, .1)].flat(), 'cream', 2);
+      add('EvclShirtButtons', [-3.4, -5.8, -8.2, -10.6, -13].map(y => dot(1, 0, y, .2, .15)), 'tan', 2);
+    }
+
+    if (id === 'civicjacket') {
+      for (const s of [1, -1]) { const n = s > 0 ? 'L' : 'R';
+        add('EvclSuitLapel' + n, [sheet(10, 14, (a, b) => { const y = lerp(-.5, -12.0, b), xo = y > -3.0 ? lerp(1.6, 3.0, (-.5 - y) / 2.5) : y > -3.6 ? lerp(3.0, 2.3, (-3.0 - y) / .6) : y > -4.3 ? lerp(2.3, 2.7, (-3.6 - y) / .7) : lerp(2.7, .3, (-4.3 - y) / 7.7), xi = lerp(.95, .1, b); return on(1, s * lerp(xi, Math.max(xi + .15, xo), a), y, .36 - .08 * a); }, s < 0)], 'civic', 2);
+        add('EvclSuitLapelPipe' + n, [strap([on(1, s * 1.55, -.6, .42), on(1, s * 3.0, -3.0, .45), on(1, s * 2.3, -3.6, .45), on(1, s * 2.7, -4.3, .45), on(1, s * 1.4, -8.0, .4), on(1, s * .25, -12.2, .38)], .22, .12)], 'sapphire', 2);
+        add('EvclSuitFlap' + n, pad(1, s * 3.9, wy - 1.8, 3.4, .75, .06, .18), 'civic', 1);
+        add('EvclSuitFlapPipe' + n, pad(1, s * 3.9, wy - 1.45, 3.4, .2, .24, .06), 'sapphire', 1); }
+      { const cy = J[3].y - .3 * u, rr = a => Math.max(around(a, cy, nz, .1 * H) || 2.4 * u, around(a, cy + .6 * u, nz, .1 * H) || 0) + .4 * u;
+        const col = (p, q, d) => { const a = lerp(.7, 2 * Math.PI - .7, p), r = rr(a) + (q * .25 + d) * u; return [Math.sin(a) * r, cy - .35 * u + q * 1.0 * u - .5 * u * Math.max(0, Math.cos(a)), nz + Math.cos(a) * r]; };
+        add('EvclSuitCollar', [sheet(40, 3, (p, q) => col(p, q, .14), true), sheet(40, 3, (p, q) => col(p, q, 0)), sheet(40, 1, (p, q) => col(p, 1, q * .14), true)], 'civic', 3); }
+      add('EvclSuitButtons', [dot(1, .15, -12.6, .42, .3), dot(1, .15, -14.6, .42, .3)], 'charcoal', 1);
+    }
+
+    if (id === 'civictrousers') {
+      add('EvclTrouserWaist', beltRound(waist - .25 * u, .9, .04, .12), 'civic', 0);
+      add('EvclTrouserClasp', [flat(1, 0, wy - .25, 1.0, .65, .2, .12)], 'silver', 0);
+    }
+  }
+
+  if (id === 'civiccuff') {
+    const A = forearm(true), bone = A.bi, t1 = 1 - A.dt(.55), t0 = t1 - A.dt(.75), mid = (t0 + t1) / 2;
+    add('EvclSignalStrap', sleeve(A, t0 + A.dt(.04), t1 - A.dt(.04), .03, .16), 'charcoal', bone);
+    const G = A.frame(mid, 0, .3);
+    add('EvclSignalCase', [G.box(oct(1.6, 1.05, .25), .34, 0, 0, 0, .1)], 'slate', bone);
+    add('EvclSignalBezel', [G.box(oct(1.25, .72, .15), .12, 0, 0, .2, .03)], 'black', bone);
+    add('EvclSignalDisplay', [G.box(oct(.95, .48, .08), .08, -.08, 0, .27, .02)], 'teal', bone);
+    add('EvclSignalDot', [G.dot(.5, 0, .3, .08)], 'lime', bone);
+    add('EvclSignalClasp', buckle(A.frame(mid, Math.PI, .25), .55, .65), 'silver', bone);
+  }
+
+  if (id === 'greaves') {
+    for (const s of [1, -1]) { const n = s > 0 ? 'L' : 'R', sb = s > 0 ? 14 : 17, K = J[sb], An = J[sb + 1], ray = new THREE.Raycaster();
+      const y1 = K.y - 2 * u, y0 = y1 - 8.5 * u;
+      const axis = y => { const t = clamp((K.y - y) / (K.y - An.y), 0, 1); return [lerp(K.x, An.x, t), lerp(K.z, An.z, t)]; };
+      const RN = 12, AN = 36, R = Array.from({ length: RN + 1 }, (_, j) => { const y = lerp(y0, y1, j / RN), [x, z] = axis(y); return Array.from({ length: AN }, (_, i) => { const a = i / AN * 2 * Math.PI, dir = V3(Math.sin(a), 0, Math.cos(a)); ray.set(V3(x, y, z).addScaledVector(dir, 3.6 * u), dir.clone().negate()); const h = ray.intersectObjects(skin, false)[0]; return h && h.distance < 3.6 * u ? 3.6 * u - h.distance : 2.0 * u; }); });
+      for (let it = 0; it < 8; it++) for (let j = 1; j < RN; j++) for (let i = 0; i < AN; i++) R[j][i] = Math.max(R[j][i], (R[j - 1][i] + R[j + 1][i]) / 2, (R[j][(i + AN - 1) % AN] + R[j][(i + 1) % AN]) / 2);
+      /* angle 0 is the front; v 0 at the bottom; o in inches outside the trouser leg */
+      const P = (a, v, o) => { const fj = clamp(v, 0, 1) * RN, j = Math.min(RN - 1, fj | 0), fi = ((a / (2 * Math.PI)) % 1 + 1) % 1 * AN, i = fi | 0, r = lerp(lerp(R[j][i % AN], R[j][(i + 1) % AN], fi - i), lerp(R[j + 1][i % AN], R[j + 1][(i + 1) % AN], fi - i), fj - j) + (1.0 + o) * u, y = lerp(y0, y1, v), [x, z] = axis(y); return [x + Math.sin(a) * r, y, z + Math.cos(a) * r]; };
+      const patch = (a0, a1, v0, v1, o, t, bow = 0) => { const Q = (p, q, d) => { const a = lerp(a0, a1, p), v = lerp(v0(a), v1(a), q); return P(a, v, d + bow * Math.sin(Math.PI * p)); }; return [sheet(24, 10, (p, q) => Q(p, q, o + t)), sheet(24, 1, (p, k) => Q(p, 0, o + k * t)), sheet(24, 1, (p, k) => Q(p, 1, o + k * t)), sheet(10, 1, (q, k) => Q(0, q, o + k * t)), sheet(10, 1, (q, k) => Q(1, q, o + k * t))]; };
+      const c = v => () => v;
+      add('EvclGreaveShell' + n, patch(-1.9, 1.9, a => .04 * Math.abs(a), a => 1 - .11 * Math.abs(a), 0, .22), 'slate', sb);
+      add('EvclGreaveLip' + n, patch(-1.75, 1.75, a => .86 - .11 * Math.abs(a), a => .99 - .11 * Math.abs(a), .22, .18), 'slateDark', sb);
+      add('EvclGreaveAccent' + n, patch(-.5, .5, c(.2), c(.78), .22, .16, .08), 'rustDeep', sb);
+      add('EvclGreaveCrest' + n, patch(-.11, .11, c(.14), c(.84), .38, .16), 'silverPaint', sb);
+      add('EvclGreaveVents' + n, [0, 1, 2].flatMap(i => patch(s * 1.05, s * 1.65, c(.38 + i * .13), c(.45 + i * .13), .22, .14)), 'silverPaint', sb);
+      for (const [v, m] of [[.78, 'Top'], [.1, 'Low']]) { const h = .15;
+        add('EvclGreaveStrap' + m + n, patch(1.7, 2 * Math.PI - 1.7, c(v - h / 2), c(v + h / 2), -.12, .2), 'charcoal', sb);
+        add('EvclGreaveBuckle' + m + n, [plate(oct(1.3, 1.3, .25), .3, P(s * 1.82, v, .4), s * 1.82, .08)], 'silver', sb); }
+      add('EvclGreavePins' + n, [[-1.35, .12], [1.35, .12], [-1.3, .74], [1.3, .74]].map(([a, v]) => rivet(P(a, v, .25), .17)), 'silver', sb);
+    }
+  }
+
+  if (id === 'vectorboots' || id === 'orbitalboots') {
+    for (let i = parts.length - 1; i >= 0; i--) if (parts[i].name === 'BootReflective') parts.splice(i, 1);
+    const shoeParts = parts.filter(p => /^(Shoe|Boot)/.test(p.name || '') && p.geo);
+    for (const s of [1, -1]) { const fb = s > 0 ? 15 : 18, sb = fb - 1, a0 = J[fb], n = s > 0 ? 'L' : 'R', ray = new THREE.Raycaster();
+      const mine = shoeParts.filter(p => { p.geo.computeBoundingBox(); return (p.geo.boundingBox.min.x + p.geo.boundingBox.max.x) * s > 0; }).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
+      const box = new THREE.Box3(); mine.forEach(m => box.union(m.geometry.boundingBox));
+      const round = (a, y, o = 0) => { const dir = V3(Math.sin(a), 0, Math.cos(a)), c = V3(a0.x, y, a0.z); ray.set(c.clone().addScaledVector(dir, 5 * u), dir.clone().negate()); const h = ray.intersectObjects(mine, false)[0]; const r = h ? 5 * u - h.distance : 2.0 * u; return [a0.x + dir.x * (r + o * u), y, a0.z + dir.z * (r + o * u)]; };
+      const back = y => { let z = 1e9; for (const x of [-.6, 0, .6]) { ray.set(V3(a0.x + x * u, y, a0.z - 8 * u), V3(0, 0, 1)); const h = ray.intersectObjects(mine, false)[0]; if (h) z = Math.min(z, h.point.z); } return z > 1e8 ? a0.z - 2.4 * u : z; };
+      const low = box.min.y, top = box.max.y, tip = box.max.z, heelY = low + 2.3 * u;
+      const hoop = (y, h, o, t, a1 = -Math.PI, a2 = Math.PI) => [sheet(32, 1, (p, q) => round(lerp(a1, a2, p), y + (q - .5) * h * u, o + t)), sheet(32, 1, (p, q) => round(lerp(a1, a2, p), y - h * u / 2, o + q * t)), sheet(32, 1, (p, q) => round(lerp(a1, a2, p), y + h * u / 2, o + q * t))];
+      if (id === 'vectorboots') {
+        const hz = back(heelY) - .45 * u;
+        add('EvclVectorHeel' + n, [plate(oct(2.1, 2.5, .5), 1.0, [a0.x, heelY, hz], Math.PI, .25)], 'rustDeep', fb);
+        add('EvclVectorHeelPlate' + n, [plate(oct(1.25, 1.4, .25), .2, [a0.x, heelY, hz - .55 * u], Math.PI, .06)], 'silverPaint', fb);
+        add('EvclVectorHeelSlots' + n, [-.3, .3].map(d => plate(oct(.85, .22, .05), .1, [a0.x, heelY + d * u, hz - .68 * u], Math.PI, .02)), 'black', fb);
+        for (const k of [1, -1]) { const p = round(k * Math.PI / 2 + (k > 0 ? .5 : -.5), heelY, .2), g = can(V3(p[0], p[1], p[2]).toArray(), V3(p[0] + k * .35 * u, p[1], p[2]).toArray(), .75); add('EvclVectorPivot' + n + (k > 0 ? 'A' : 'B'), [g], 'silver', fb); }
+        add('EvclVectorStrap' + n, hoop(low + 4.3 * u, 1.2, .05, .22), 'slateDark', fb);
+        add('EvclVectorStrapClip' + n, [plate(oct(1.4, 1.0, .2), .3, round(s * .9, low + 4.3 * u, .4), s * .9, .08)], 'silver', fb);
+        const zc = tip - 1.6 * u, toe = (x, z, o) => { ray.set(V3(x, top + 3 * u, z), V3(0, -1, 0)); const h = ray.intersectObjects(mine, false)[0]; return [x, (h ? h.point.y : low + 1.6 * u) + o * u, z]; };
+        const cap = (p, q, d) => { const w = 1.75 * Math.sqrt(Math.max(.15, 1 - q * q * .8)), x = a0.x + (p - .5) * 2 * w * u; return toe(x, zc - .5 * u + q * 1.7 * u, d); };
+        add('EvclVectorToe' + n, [sheet(12, 8, (p, q) => cap(p, q, .28)), sheet(12, 1, (p, k) => cap(p, 0, .03 + k * .25)), sheet(12, 1, (p, k) => cap(p, 1, .03 + k * .25)), sheet(8, 1, (q, k) => cap(0, q, .03 + k * .25)), sheet(8, 1, (q, k) => cap(1, q, .03 + k * .25))], 'slate', fb);
+        add('EvclVectorToeStrip' + n, [sheet(10, 1, (p, q) => cap(.15 + p * .7, .68 + q * .16, .38))], 'silverPaint', fb);
+      } else {
+        add('EvclOrbitalBootStrap' + n, hoop(a0.y + 2.6 * u, .8, .05, .18), 'slateDark', sb);
+        add('EvclOrbitalBootClip' + n, [plate(oct(1.0, 1.0, .2), .25, round(s * 1.2, a0.y + 2.6 * u, .35), s * 1.2, .07)], 'silver', sb);
+        add('EvclOrbitalBootHeel' + n, [plate(oct(2.3, 2.2, .7), .35, [a0.x, low + 2.0 * u, back(low + 2.0 * u) - .1 * u], Math.PI, .12)], 'slateDark', fb);
+        add('EvclOrbitalBootLoop' + n, [plate(oct(.9, 1.7, .3), .22, [a0.x, top - .2 * u, back(top - .8 * u) - .2 * u], Math.PI, .06, 0, [oct(.35, .8, .1).reverse()])], 'teal', sb);
+      }
     }
   }
 
