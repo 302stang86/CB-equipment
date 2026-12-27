@@ -1,6 +1,6 @@
 /* Equipment Visual Construction Library (EVCL) gear: rigid head and face items built to the written sizes.
    Sizes are inches on a 70 inch adult. Wearer's right is -x, the face looks toward +z. */
-const EVCL_PAINT = { crimson: '#a8322c|rubber', copper: '#c4774a|metal', chrome: '#d5dbe2|metal', sapphire: '#527e9f|cloth', civic: '#3a3e47|cloth', charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', cream: '#c3b5a0|cloth', lime: '#b6d94b|gloss', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
+const EVCL_PAINT = { denim: '#5f7ea3|cloth', denimDark: '#3f587a|cloth', denimPale: '#a9bfd6|cloth', blackLeather: '#2d2a2c|leather', brownLeather: '#4d392e|leather', crimson: '#a8322c|rubber', copper: '#c4774a|metal', chrome: '#d5dbe2|metal', sapphire: '#527e9f|cloth', civic: '#3a3e47|cloth', charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', cream: '#c3b5a0|cloth', lime: '#b6d94b|gloss', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
 
 /* ---- groups 9 and 10: colour blocking cut from the garment itself, so it bends with the cloth ---- */
 function evclSuit(k) {
@@ -716,10 +716,11 @@ function buildEvcl(k) {
   }
 
   /* ---- group 5 (EVCL 17 to 20): chest rigs and shoulder guards ---- */
-  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator', 'stabilizer', 'medharness', 'powerpack', 'samplepack', 'surveyrig', 'glider', 'manipulators', 'hydration'].includes(id)) {
-    const za = (J[2].z + J[3].z) / 2, ray = new THREE.Raycaster();
+  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator', 'stabilizer', 'medharness', 'powerpack', 'samplepack', 'surveyrig', 'glider', 'manipulators', 'hydration'].includes(id) || String(id).startsWith('ca_')) {
+    const CA = String(id).startsWith('ca_'), za = (J[2].z + J[3].z) / 2, ray = new THREE.Raycaster();
     const cast = (from, dir) => { ray.set(from, dir); return ray.intersectObjects(skin, false)[0]; };
-    const topY = (x, z) => { const h = cast(V3(x, J[4].y + 6 * u, z), V3(0, -1, 0)); return h ? h.point.y : null; };
+    const tops = new Map(), topY = (x, z) => { if (!CA) return topY0(x, z); const key = Math.round(x / u * 25) + ',' + Math.round(z / u * 25); if (!tops.has(key)) tops.set(key, topY0(x, z)); return tops.get(key); };
+    const topY0 = (x, z) => { const h = cast(V3(x, J[4].y + 6 * u, z), V3(0, -1, 0)); return h ? h.point.y : null; };
     const sy = topY(4.0 * u, za) || J[6].y + 2 * u, waist = J[0].y + 1.3 * u, yLo = waist - 1 * u, yHi = sy + .5 * u;
     /* half width of the trunk at a height; above the armpit the arms are in the way, so the armpit value carries on */
     const pit = J[6].y - 4.5 * u, hwAt = y => (Math.min(around(Math.PI / 2, Math.min(y, pit), za), 9.5 * u) || 6 * u);
@@ -730,8 +731,15 @@ function buildEvcl(k) {
         for (let i = 0; i <= NX; i++) if (row[i] === null) row[i] = 0;
         G.push(row); }
       for (let it = 0; it < 7; it++) for (let j = 1; j < NY; j++) for (let i = 1; i < NX; i++) G[j][i] = Math.max(G[j][i], (G[j][i - 1] + G[j][i + 1]) / 2, (G[j - 1][i] + G[j + 1][i]) / 2 - .02 * u);
+      if (CA) { /* molded gear spans the chest in one smooth curve, so stacked layers never cross */
+        for (let it = 0; it < 26; it++) for (let j = 1; j < NY; j++) for (let i = 1; i < NX; i++) G[j][i] = Math.max(G[j][i], (G[j][i - 1] + G[j][i + 1]) / 2 - .004 * u, (G[j - 1][i] + G[j + 1][i]) / 2 - .012 * u);
+        for (let it = 0; it < 5; it++) { const Q = G.map(r => r.slice()); for (let j = 1; j < NY; j++) for (let i = 1; i < NX; i++) G[j][i] = (Q[j][i] * 4 + Q[j][i - 1] + Q[j][i + 1] + Q[j - 1][i] + Q[j + 1][i]) / 8; }
+        for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) G[j][i] += .1 * u; }
       return (x, y) => { const fi = clamp((x + XM) / (2 * XM), 0, 1) * NX, fj = clamp((y - yLo) / (yHi - yLo), 0, 1) * NY, i = Math.min(NX - 1, fi | 0), j = Math.min(NY - 1, fj | 0); return lerp(lerp(G[j][i], G[j][i + 1], fi - i), lerp(G[j + 1][i], G[j + 1][i + 1], fi - i), fj - j); }; };
-    const fz = map(1), bz = map(-1), zf = (x, y, o = 0) => za + fz(x, y) + o * u, zb = (x, y, o = 0) => za - bz(x, y) - o * u;
+    const fz = map(1), bz = map(-1);
+    /* on a slope a lift straight out is thinner than it looks, so it grows with the slope */
+    const steep = (f, x, y) => { if (!CA) return 1; const e = .5 * u, gx = (f(x + e, y) - f(x - e, y)) / (2 * e), gy = (f(x, y + e) - f(x, y - e)) / (2 * e); return Math.min(1.9, Math.sqrt(1 + gx * gx + gy * gy)); };
+    const zf = (x, y, o = 0) => za + fz(x, y) + o * u * steep(fz, x, y), zb = (x, y, o = 0) => za - bz(x, y) - o * u * steep(bz, x, y);
     const F = (x, y, o) => [x, y, zf(x, y, o)], Bk = (x, y, o) => [x, y, zb(x, y, o)];
     /* a slab lying on a surface function P(s, t, lift) */
     const slab = (P, o, t, ns = 18, nt = 14) => [sheet(ns, nt, (s, q) => P(s, q, o + t)), sheet(ns, 1, (s, q) => P(s, 0, o + q * t)), sheet(ns, 1, (s, q) => P(s, 1, o + q * t)), sheet(nt, 1, (s, q) => P(0, s, o + q * t)), sheet(nt, 1, (s, q) => P(1, s, o + q * t))];
@@ -752,9 +760,13 @@ function buildEvcl(k) {
     /* over the top of a shoulder from the front to the back */
     const over = (x, o) => { const a = zf(x, sy - 1.6 * u, o), b = zb(x, sy - 1.6 * u, o); return Array.from({ length: 7 }, (_, i) => { const t = (i + 1) / 8, z = lerp(a, b, t), yy = topY(x, z); /* never up into the jaw or ear above */
       return [x, Math.min(sy + 1.0 * u, Math.max(yy ?? sy, sy - 1.6 * u + 1.2 * u * Math.sin(Math.PI * t))) + o * u, z]; }); };
-    const shoulder = (sx, front, back, o) => [...trace(F, front, o), ...over(sx * u, o), ...trace(Bk, back, o)];
+    const shoulder = (sx, front, back, o) => [...trace(F, front, o), ...over(sx * u, CA ? o + .2 : o), ...trace(Bk, back, o)];
     /* from the front edge round one side to the back edge */
-    const sideStrap = (s, y, o) => { const yy = sy + y * u, rad = (a, v) => Math.min(around(s * a, Math.min(v, pit), za), 9.8 * u), hw = hwAt(yy), x = s * hw * .84;
+    const arounds = new Map(), roundCA = (a, y) => { const key = Math.round(a * 200) + ',' + Math.round(y / u * 20); if (!arounds.has(key)) arounds.set(key, Math.min(around(a, y, za), 9.8 * u)); return arounds.get(key); };
+    const sideStrap = (s, y, o) => { if (CA) { const yy = sy + y * u, x = s * hwAt(yy) * .84, A = F(x, yy, o), Z = Bk(x, yy, o), a0 = Math.atan2(Math.abs(x), A[2] - za), a1 = Math.atan2(Math.abs(x), Z[2] - za), r0 = Math.hypot(x, A[2] - za), r1 = Math.hypot(x, Z[2] - za), n = 9;
+        const rr = Array.from({ length: n }, (_, i) => { const a = lerp(a0, a1, (i + 1) / (n + 1)); return Math.max(...[-.8, 0, .8].map(d => roundCA(s * a, Math.min(yy + d * u, pit - 1.3 * u)))) + (o + .2) * u; });
+        const all = [r0, ...rr, r1]; for (let it = 0; it < 12; it++) for (let i = 1; i <= n; i++) all[i] = Math.max(all[i], (all[i - 1] + all[i + 1]) / 2);
+        return all.map((r, i) => { const a = lerp(a0, a1, i / (n + 1)); return [s * Math.sin(a) * r, yy, za + Math.cos(a) * r]; }); } const yy = sy + y * u, rad = (a, v) => Math.min(around(s * a, Math.min(v, pit), za), 9.8 * u), hw = hwAt(yy), x = s * hw * .84;
       const pts = [62, 76, 90, 104, 118].map(deg => { const a = deg * Math.PI / 180, r = Math.max(...[-.8, 0, .8].map(dy => rad(a, yy + dy * u))) || hw, q = r + (o + .22) * u; return [s * Math.sin(a) * q, yy, za + Math.cos(a) * q]; });
       return [F(x, yy, o + .1), ...pts, Bk(x, yy, o + .1)]; };
     const frameBuckle = (surf, x, y, o, w, h, roll = 0) => { const g = plate(oct(w, h, .15), .18, [0, 0, 0], 0, .05, 0, [oct(w * .55, h * .5, .08).reverse()]); g.rotateZ(roll); g.translate(...surf(x * u, sy + y * u, o)); return g; };
@@ -897,6 +909,12 @@ function buildEvcl(k) {
         const out = V3(sn * (.4 + side), .75 * (1 - t) + .3, c).normalize(); return [x + out.x * d * u, y + out.y * d * u, z + out.z * d * u]; }; };
     const capeSheet = (S0, t0, t1, d, na = 64, nt = 12, a0 = -Math.PI, a1 = Math.PI) => sheet(na, nt, (s, q) => S0(lerp(a0, a1, s), lerp(t0, t1, q), d));
     const roll = (S0, t, rad, a0, a1, d, grow = 0) => sheet(64, 10, (s, q) => { const a = lerp(a0, a1, s), p = S0(a, t, d), r = (rad + grow * Math.pow(Math.max(0, -Math.cos(a)), 2)) * u, v = q * 2 * Math.PI, k = Math.cos(v) * r; return [p[0] + Math.sin(a) * k * .7, p[1] + Math.sin(v) * r, p[2] + Math.cos(a) * k * .7]; });
+
+    if (String(id).startsWith('ca_')) { /* frontmost skin at a height, for aprons that hang clear of the legs */
+      const frontZ = y => Math.max(...[-5, -4, -3, -2, 0, 2, 3, 4, 5].map(x => { const h = cast(V3(x * u, y, za + .4 * H), V3(0, 0, -1)); return h ? h.point.z : za; }));
+      chestArmor({ id, add, F, Bk, panel, slab, rect, dot, ribbon, trace, shoulder, sideStrap, sidePanel, across, frameBuckle, capeSurf, capeSheet, sheet, rivet, plate, oct, nb, sy, u, lerp, clamp, topY, frontZ, za, J, V: V3, hwAt,
+        can: (a, b, r, seg = 12) => { const A = V3(...a), B = V3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r * u, r * u, d.length(), seg); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()))); g.translate(...A.add(B).multiplyScalar(.5).toArray()); return g; } });
+    }
 
     if (id === 'ridgemantle') {
       const C = capeSurf(-4.6, -6.0, 2.4, 2.7);
