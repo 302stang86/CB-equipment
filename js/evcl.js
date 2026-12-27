@@ -462,6 +462,36 @@ function buildEvcl(k) {
     add('EvclTermScrews', [[-.82, 1.2], [.82, 1.2], [-.82, -1.2], [.82, -1.2]].map(([x, y]) => F.dot(x, y, .47, .09)), 'black', bone);
   }
 
+  if (id === 'gpspad') {
+    const A = forearm(true), t = .56, bone = A.bi;
+    add('EvclGpsCuff', A.band(t, 5.2, .05, -1.7, 1.7, .2), 'charcoal', bone);
+    for (const [q, n] of [[t - A.dt(1.7), 'A'], [t + A.dt(1.7), 'B']]) {
+      add('EvclGpsStrap' + n, A.band(q, 1.0, .26), 'slateDark', bone);
+      add('EvclGpsBuckle' + n, buckle(A.frame(q, Math.PI, .46), .9, 1.2), 'silver', bone); }
+    const F = A.frame(t, 0, .66, -.09);
+    add('EvclGpsCase', [F.box(oct(2.7, 3.9, .5), .66, 0, 0, -.06, .12)], 'slate', bone);
+    add('EvclGpsFrame', [F.box(oct(2.45, 3.0, .35), .3, 0, .35, .34, .08, [oct(2.0, 2.45, .2).reverse()])], 'charcoal', bone);
+    add('EvclGpsScreen', [F.box(oct(2.05, 2.5, .2), .1, 0, .35, .32, .02)], 'teal', bone);
+    const ring = r => F.box(oval(r, r, 40), .04, 0, .35, .4, .004, [oval(r - .07, r - .07, 40).reverse()]);
+    add('EvclGpsRings', [ring(.55), ring(1.15), ring(1.75), F.box(oct(.05, 2.2, .01), .04, 0, .35, .41, .004), F.box(oct(1.8, .05, .01), .04, 0, .35, .41, .004)], 'sand', bone);
+    add('EvclGpsBlips', [[.42, .72], [-.55, .05], [.2, -.2]].map(([x, y]) => F.dot(x, y, .45, .11)), 'ochre', bone);
+    add('EvclGpsKeys', [-.75, 0, .75].map(x => F.box(oct(.55, .4, .1), .2, x, -1.5, .5, .05)), 'sageDark', bone);
+    add('EvclGpsAntenna', [F.box(oct(.45, 1.1, .2), .45, .95, 2.35, -.02, .08)], 'charcoal', bone);
+    add('EvclGpsScanner', [F.box(oval(.95, .95, 24), .5, -.6, 2.15, .0, .1)], 'silver', bone);
+    add('EvclGpsLens', [F.dot(-.6, 2.15, .34, .26)], 'teal', bone);
+  }
+
+  if (id === 'kcuff') {
+    const A = forearm(false), t = .84, bone = A.bi;
+    add('EvclKcuffBody', A.band(t, 2.3, .1), 'slateDark', bone);
+    for (const [q, n] of [[t - A.dt(.95), 'A'], [t + A.dt(.95), 'B']]) add('EvclKcuffEdge' + n, A.band(q, .35, .26), 'silver', bone);
+    for (let i = 0; i < 8; i++) { const F = A.frame(t, i / 8 * 2 * Math.PI, .3);
+      add('EvclKcuffCell' + i, [F.box(oct(.75, 1.35, .2), .26, 0, 0, 0, .07)], i % 2 ? 'slate' : 'ochre', bone);
+      add('EvclKcuffGlow' + i, [F.box(oct(.14, .9, .04), .06, 0, 0, .2, .01)], 'teal', bone); }
+    add('EvclKcuffCore', [A.frame(t, 0, .55).box(oval(1.05, 1.05, 28), .3, 0, 0, 0, .08)], 'silver', bone);
+    add('EvclKcuffCoreGlow', [A.frame(t, 0, .76).dot(0, 0, 0, .3)], 'teal', bone);
+  }
+
   if (id === 'wristband') {
     const A = forearm(false), t = .86, bone = A.bi;
     add('EvclBandStrap', A.band(t, .75, .03), 'sageDark', bone);
