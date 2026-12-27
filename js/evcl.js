@@ -1,6 +1,6 @@
 /* Equipment Visual Construction Library (EVCL) gear: rigid head and face items built to the written sizes.
    Sizes are inches on a 70 inch adult. Wearer's right is -x, the face looks toward +z. */
-const EVCL_PAINT = { charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
+const EVCL_PAINT = { charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
 
 function buildEvcl(k) {
   const { S, H, B, parts, rigid, merge, lerp, cz, res, skinMesh, J, addSheet } = k, u = H / 70, id = S.evcl;
@@ -518,7 +518,7 @@ function buildEvcl(k) {
   }
 
   /* ---- group 5 (EVCL 17 to 20): chest rigs and shoulder guards ---- */
-  if (['chestplate', 'weightvest', 'harness', 'guards'].includes(id)) {
+  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator'].includes(id)) {
     const za = (J[2].z + J[3].z) / 2, ray = new THREE.Raycaster();
     const cast = (from, dir) => { ray.set(from, dir); return ray.intersectObjects(skin, false)[0]; };
     const topY = (x, z) => { const h = cast(V3(x, J[4].y + 6 * u, z), V3(0, -1, 0)); return h ? h.point.y : null; };
@@ -539,8 +539,8 @@ function buildEvcl(k) {
     const slab = (P, o, t, ns = 18, nt = 14) => [sheet(ns, nt, (s, q) => P(s, q, o + t)), sheet(ns, 1, (s, q) => P(s, 0, o + q * t)), sheet(ns, 1, (s, q) => P(s, 1, o + q * t)), sheet(nt, 1, (s, q) => P(0, s, o + q * t)), sheet(nt, 1, (s, q) => P(1, s, o + q * t))];
     /* a panel on the chest or back from an outline given in inches: x from the middle, y down from the shoulder top. Each row spans the outline */
     const span = (poly, y) => { const xs = []; for (let i = 0; i < poly.length; i++) { const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length]; if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + (bx - ax) * (y - ay) / (by - ay)); } return xs.length ? [Math.min(...xs), Math.max(...xs)] : [0, 0]; };
-    const panel = (surf, poly, o, t) => { const ys = poly.map(p => p[1]), a = Math.min(...ys) + .02, b = Math.max(...ys) - .02;
-      return slab((s, q, d) => { const yi = lerp(a, b, q), [l, r] = span(poly, yi), x = lerp(l, r, s) * u, y = sy + yi * u; return surf(x, y, d); }, o, t); };
+    const panel = (surf, poly, o, t, ns, nt) => { const ys = poly.map(p => p[1]), a = Math.min(...ys) + .02, b = Math.max(...ys) - .02;
+      return slab((s, q, d) => { const yi = lerp(a, b, q), [l, r] = span(poly, yi), x = lerp(l, r, s) * u, y = sy + yi * u; return surf(x, y, d); }, o, t, ns, nt); };
     const rect = (cx, cy, w, h, c = Math.min(w, h) * .2) => oct(w, h, c).map(([x, y]) => [x + cx, y + cy]);
     const dot = (surf, x, y, o, r = .13) => rivet(surf(x * u, sy + y * u, o), r);
     /* a flat ribbon lying on the body through a list of points */
@@ -645,6 +645,179 @@ function buildEvcl(k) {
       const line = (surf, y, o) => ribbon(trace(surf, [[-6.6, y + 1.9], [-4.6, y + .5], [-2.4, y], [0, y - .1], [2.4, y], [4.6, y + .5], [6.6, y + 1.9]], o), .9, .15);
       add('EvclGuardStrap', [line(F, -6.6, .2), line(Bk, -6.6, .2), ...[-1, 1].flatMap(s => [ribbon(shoulder(s * 4.9, [[s * 5.2, -5.4], [s * 5.1, -3.4], [s * 4.9, -1.8]], [[s * 4.9, -1.8], [s * 5.1, -3.4], [s * 5.2, -5.4]], .25), .9, .15)])], 'leather', 2);
       add('EvclGuardBuckle', [frameBuckle(F, 0, -6.7, .5, 1.3, 1.5), frameBuckle(Bk, 2.6, -6.6, .5, 1.3, 1.5), frameBuckle(F, -4.3, -6.0, .5, 1.0, 1.3, -.5), frameBuckle(F, 4.3, -6.0, .5, 1.0, 1.3, .5)], 'ochre', 2);
+    }
+
+    /* ---- group 6 ---- */
+    /* a closed side panel from the front piece round to the back piece, between two depths below the shoulder */
+    const sidePanel = (side, y0, y1, o, t) => { const paths = new Map(); return slab((ss, q, d) => { const y = lerp(y0, y1, q), key = y + ' ' + d; if (!paths.has(key)) paths.set(key, new THREE.CatmullRomCurve3(sideStrap(side, y, d - .1).map(p => V3(...p)))); return paths.get(key).getPoint(ss).toArray(); }, o, t, 14, 8); };
+    const across = (surf, x0, x1, y, o, w, th = .15) => ribbon(trace(surf, [0, .25, .5, .75, 1].map(i => [lerp(x0, x1, i), y]), o), w, th);
+    const nb = (waist - sy) / u;
+
+    if (id === 'utilvest') {
+      const bot = nb + 3, pc = bot + 1.9;
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('EvclVestUtilStrap' + n, [ribbon(shoulder(s * 3.8, [[s * 3.7, -8.6], [s * 3.8, -6], [s * 3.8, -3.6], [s * 3.8, -1.8]], [[s * 3.8, -1.8], [s * 2.2, -3.9], [0, -6.4], [-s * 2.4, -9], [-s * 4.4, pc]], .3 + (s > 0 ? .07 : 0)), 1.6, .18)], 'khaki', 2);
+        add('EvclVestUtilYoke' + n, panel(F, [[s * 2.6, -8.0], [s * 4.8, -8.0], [s * 6.3, pc + 1.2], [s * 5.8, bot], [s * .6, bot], [s * .6, pc + 1.6]], .25, .25), 'khaki', 2);
+        add('EvclVestUtilAdjust' + n, [frameBuckle(F, s * 3.8, -3.4, .7, 1.9, 1.1), frameBuckle(F, s * 3.7, -7.6, .7, 1.5, 1.4)], 'silver', 2);
+        for (const [k, x] of [[0, 1.85], [1, 4.5]]) { const cx = s * x;
+          add('EvclVestUtilPouch' + n + k, panel(F, rect(cx, pc, 2.5, 3.5, .5), .5, .95, 8, 8), 'sand', 2);
+          add('EvclVestUtilFlap' + n + k, panel(F, rect(cx, pc + 1.2, 2.65, 1.3, .35), 1.45, .18, 8, 4), 'khaki', 2);
+          add('EvclVestUtilSnap' + n + k, [dot(F, cx, pc + .75, 1.68, .18)], 'silver', 2); }
+        add('EvclVestUtilSide' + n, [ribbon(sideStrap(s, pc, .2), 1.2, .18)], 'khaki', 2);
+        add('EvclVestUtilSideBuckle' + n, [frameBuckle(Bk, s * 4.0, pc, .55, 1.0, 1.4)], 'silver', 2); }
+      add('EvclVestUtilLink', [across(F, -.9, .9, pc, .55, .7)], 'khakiStrap', 2);
+      add('EvclVestUtilLinkBuckle', [frameBuckle(F, 0, pc, .8, .9, 1.0)], 'silver', 2);
+      add('EvclVestUtilBand', [across(Bk, -5.2, 5.2, pc, .2, 1.2, .18)], 'khaki', 2);
+      add('EvclVestUtilCross', panel(Bk, rect(0, -6.4, 1.7, 1.7, .2), .62, .12, 6, 6), 'sand', 2);
+    }
+
+    if (id === 'ridgeplate') {
+      add('EvclPlateRidgeLinerF', panel(F, [[-3.2, -2.0], [3.2, -2.0], [4.9, -5], [5.2, -10.6], [3.4, -12], [-3.4, -12], [-5.2, -10.6], [-4.9, -5]], .18, .2), 'khakiDark', 2);
+      add('EvclPlateRidgeLinerB', panel(Bk, [[-3.2, -1.8], [3.2, -1.8], [4.8, -5], [5.0, -10.4], [3.2, -11.8], [-3.2, -11.8], [-5.0, -10.4], [-4.8, -5]], .18, .2), 'khakiDark', 2);
+      const segs = [[[-2.6, -2.9], [2.6, -2.9], [4.25, -5.0], [3.6, -6.0], [-3.6, -6.0], [-4.25, -5.0]], [[-4.0, -5.6], [4.0, -5.6], [3.7, -8.0], [2.8, -8.5], [-2.8, -8.5], [-3.7, -8.0]], [[-3.4, -8.1], [3.4, -8.1], [3.0, -10.6], [1.6, -11.4], [-1.6, -11.4], [-3.0, -10.6]]];
+      segs.forEach((poly, i) => { add('EvclPlateRidgeSeg' + i, panel(F, poly, .8 - .17 * i, .28), 'charcoal', 2);
+        const ys = poly.map(p => p[1]), low = Math.min(...ys), [l, r] = span(poly, low + .35);
+        add('EvclPlateRidgeLip' + i, [ribbon(trace(F, [l + .3, l / 2, 0, r / 2, r - .3].map(x => [x, low + .28]), 1.1 - .17 * i), .22, .05)], 'graphite', 2);
+        add('EvclPlateRidgePins' + i, [-1, 1].map(s => dot(F, s * (Math.max(...poly.map(p => p[0])) - .75), Math.max(...ys) - .65, 1.12 - .17 * i, .15)), 'silver', 2); });
+      add('EvclPlateRidgeBackA', panel(Bk, [[-2.6, -3.0], [2.6, -3.0], [4.0, -5.4], [3.3, -7.2], [-3.3, -7.2], [-4.0, -5.4]], .55, .28), 'charcoal', 2);
+      add('EvclPlateRidgeBackB', panel(Bk, [[-3.5, -6.8], [3.5, -6.8], [3.2, -9.0], [1.6, -10.4], [-1.6, -10.4], [-3.2, -9.0]], .4, .28), 'charcoal', 2);
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('EvclPlateRidgeStrap' + n, [ribbon(shoulder(s * 3.5, [[s * 3.3, -3.6], [s * 3.5, -1.8]], [[s * 3.5, -1.8], [s * 3.2, -3.8]], .35), 1.7, .18)], 'graphite', 2);
+        add('EvclPlateRidgeSide' + n, [ribbon(sideStrap(s, -7.4, .2), 1.0), ribbon(sideStrap(s, -9.8, .2), 1.0)], 'khakiStrap', 2);
+        add('EvclPlateRidgeBuckle' + n, [frameBuckle(F, s * 3.45, -2.6, .8, 1.9, 1.2, s * .15), frameBuckle(F, s * 4.6, -7.4, .65, 1.0, 1.4), frameBuckle(F, s * 4.4, -9.8, .65, 1.0, 1.4)], 'silver', 2); }
+    }
+
+    /* a cape over the shoulders, shaped for arms hanging down: a round the neck (0 front), t from the collar to the hem */
+    const capeSurf = (frontY, backY, sideDrop, reachX) => { const ny = sy + .8 * u, nzz = (J[3].z + J[4].z) / 2, nr = Math.max(...[0, 1.57, 3.14].map(a => around(a, J[3].y + .9 * u, nzz, .12 * H))) || 2.6 * u, X = Math.abs(J[6].x) + reachX * u, pts = new Map();
+      return (a, t, d = 0) => { const c = Math.cos(a), sn = Math.sin(a), side = Math.pow(Math.abs(sn), 2.2), h = Math.sin(clamp(t, 0, 1) * Math.PI / 2), R = nr + .35 * u;
+        const Dz = c > 0 ? zf(0, sy - 4.5 * u) - za + .9 * u : za - zb(0, sy - 5 * u) + .9 * u;
+        const ox = Math.sign(sn) * Math.pow(Math.abs(sn), .75) * X, oz = za + c * Dz, oy = lerp(sy + (c > 0 ? frontY : backY) * u, J[6].y - sideDrop * u, side);
+        const x = lerp(sn * R, ox, h), y0 = lerp(ny - .9 * u * Math.max(0, c), oy, Math.pow(clamp(t, 0, 1), 1.9)); let z = lerp(nzz + c * R, oz, h), y = y0;
+        const inner = Math.abs(x) < hwAt(y) * .95;
+        if (inner && c > .25) z = Math.max(z, zf(x, y) + .5 * u); else if (inner && c < -.25) z = Math.min(z, zb(x, y) - .5 * u);
+        if (Math.abs(x) < Math.abs(J[6].x) - .3 * u) { const top = topY(x, z); if (top !== null && top < sy + 2 * u) y = Math.max(y, top + .4 * u); }
+        const out = V3(sn * (.4 + side), .75 * (1 - t) + .3, c).normalize(); return [x + out.x * d * u, y + out.y * d * u, z + out.z * d * u]; }; };
+    const capeSheet = (S0, t0, t1, d, na = 64, nt = 12, a0 = -Math.PI, a1 = Math.PI) => sheet(na, nt, (s, q) => S0(lerp(a0, a1, s), lerp(t0, t1, q), d));
+    const roll = (S0, t, rad, a0, a1, d, grow = 0) => sheet(64, 10, (s, q) => { const a = lerp(a0, a1, s), p = S0(a, t, d), r = (rad + grow * Math.pow(Math.max(0, -Math.cos(a)), 2)) * u, v = q * 2 * Math.PI, k = Math.cos(v) * r; return [p[0] + Math.sin(a) * k * .7, p[1] + Math.sin(v) * r, p[2] + Math.cos(a) * k * .7]; });
+
+    if (id === 'ridgemantle') {
+      const C = capeSurf(-4.6, -6.0, 2.4, 2.7);
+      add('EvclMantlePileUnder', [capeSheet(C, 0, .92, -.05)], 'pileB', 2);
+      add('EvclMantlePileLining', [capeSheet(C, .05, .9, -.2)], 'khakiDark', 2);
+      /* synthetic pile: short overlapping clumps in rows, the lower rows first */
+      const tufts = { pileA: [], pileB: [], pileC: [] };
+      [[1.0, 56], [.84, 50], [.68, 42], [.52, 34], [.36, 26], [.22, 20]].forEach(([t, n], row) => { for (let i = 0; i < n; i++) { const da = 2 * Math.PI / n, a = -Math.PI + da * (i + .5 * (row % 2)) + .25 * da * Math.sin(i * 7.3 + row), len = .24 + .05 * Math.sin(i * 3.7 + row * 2);
+        const root = C(a, t - len, .12), l = C(a - da * .8, t - len * .42, .3), r = C(a + da * .8, t - len * .42, .3), tip = C(a + da * .2 * Math.sin(i * 5.1), Math.min(1, t + .02), .38), mid = C(a, t - len * .45, .5);
+        if (t >= 1) tip[1] -= .5 * u;
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...root, ...l, ...mid, ...r, ...tip], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 2, 1, 4, 2, 4, 3]); g.computeVertexNormals(); tufts[['pileA', 'pileB', 'pileC'][(i * 5 + row * 3) % 7 % 3]].push(g); } });
+      for (const k in tufts) add('EvclMantlePile' + k.slice(-1), tufts[k], k, 2);
+      add('EvclMantleCollar', [roll(C, .03, .45, -Math.PI, Math.PI, .15)], 'graphite', 2);
+      add('EvclMantleToggle', [-1, 1].map(s => can(C(s * .22, .42, .75), C(-s * .02, .42, .85), .22)), 'silver', 2);
+      add('EvclMantleToggleCord', [-1, 1].map(s => can(C(s * .22, .42, .7), C(s * .42, .4, .45), .07, 8)), 'leather', 2);
+    }
+
+    if (id === 'glidermantle') {
+      const C = capeSurf(-6.0, -8.5, 4.6, 2.9);
+      add('EvclMantleGliderCape', [capeSheet(C, 0, 1, .18, 72, 16)], 'rustCloth', 2);
+      add('EvclMantleGliderLining', [capeSheet(C, .02, .99, 0, 72, 16)], 'rustDeep', 2);
+      add('EvclMantleGliderStripe', [capeSheet(C, .82, .89, .26, 72, 2)], 'sand', 2);
+      add('EvclMantleGliderHem', [ribbon(Array.from({ length: 49 }, (_, i) => C(lerp(-Math.PI, Math.PI, i / 48), 1, .2)), .28, .12)], 'rustDeep', 2);
+      /* the folded hood: a thick roll round the neck, fuller at the back, and the crossed front fold */
+      add('EvclMantleGliderHood', [roll(C, .08, .75, -Math.PI, Math.PI, .45, .7), roll(C, .3, .45, Math.PI * .6, Math.PI * 1.4, .55, .35)], 'rustCloth', 2);
+      add('EvclMantleGliderFold', [ribbon([C(-1.3, .25, .55), C(-.5, .4, .7), C(.25, .46, .8), C(.55, .42, .6)], 1.3, .25)], 'rustCloth', 2);
+      /* the folded wings lie flat on the back, held by two straps */
+      add('EvclMantleGliderWingA', panel(Bk, [[-6.2, -3.2], [6.2, -3.2], [5.0, -9.0], [0, -12.2], [-5.0, -9.0]], 1.0, .45), 'rustDeep', 2);
+      add('EvclMantleGliderWingB', panel(Bk, [[-5.0, -3.6], [5.0, -3.6], [3.8, -8.0], [0, -10.4], [-3.8, -8.0]], 1.5, .45), 'rustCloth', 2);
+      add('EvclMantleGliderWingStripe', [ribbon(trace(Bk, [[-3.7, -7.6], [-1.9, -8.8], [0, -9.9], [1.9, -8.8], [3.7, -7.6]], 2.05), .45, .06)], 'sand', 2);
+      add('EvclMantleGliderStraps', [-1, 1].map(s => ribbon(trace(Bk, [[s * 2.6, -3.0], [s * 2.6, -5], [s * 2.6, -7], [s * 2.6, -9.4]], 2.15), 1.3, .14)), 'leather', 2);
+      add('EvclMantleGliderBuckles', [-1, 1].map(s => frameBuckle(Bk, s * 2.6, -5.2, 2.4, 1.6, 1.2)), 'silver', 2);
+      add('EvclMantleGliderClasp', [-.5, .42].map(a => rivet(C(a, .44, .9), .45)), 'silver', 2);
+    }
+
+    if (id === 'lamellar') {
+      const bot = nb + 2;
+      const front = [[-2.6, -2.6], [-.9, -5.0], [.9, -5.0], [2.6, -2.6], [3.0, -1.4], [4.8, -1.6], [4.6, -5], [6.0, -8], [5.9, bot], [-5.9, bot], [-6.0, -8], [-4.6, -5], [-4.8, -1.6], [-3.0, -1.4]];
+      for (const s of [-1, 1]) add('EvclVestLamFront' + (s < 0 ? 'R' : 'L'), panel(F, front.map(([x, y]) => [s < 0 ? Math.min(x, -.08) : Math.max(x, .08), y]), .22, .25), 'olive', 2);
+      add('EvclVestLamBack', panel(Bk, [[-3.2, -1.5], [3.2, -1.5], [4.8, -1.8], [4.6, -5], [5.7, -8], [5.7, bot], [-5.7, bot], [-5.7, -8], [-4.6, -5], [-4.8, -1.8]], .22, .25), 'olive', 2);
+      add('EvclVestLamShoulder', [-1, 1].map(s => ribbon(shoulder(s * 3.9, [[s * 3.9, -3], [s * 3.9, -1.8]], [[s * 3.9, -1.8], [s * 3.9, -3]], .28), 1.9, .25)), 'olive', 2);
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('EvclVestLamSide' + n, sidePanel(s, bot + .1, -8.2, .16, .25), 'olive', 2);
+        add('EvclVestLamBelt' + n, [ribbon(sideStrap(s, bot + 1.6, .52), 1.1)], 'leather', 2);
+        add('EvclVestLamBeltBuckle' + n, [frameBuckle(F, s * 4.6, bot + 1.6, .85, 1.3, 1.5), frameBuckle(Bk, s * 4.4, bot + 1.6, .75, 1.3, 1.5)], 'ochre', 2); }
+      /* broad tiles, 1.5 by 2, each row lying over the one below */
+      const tile = (cx, cy) => [[cx - .71, cy + 1.0], [cx + .71, cy + 1.0], [cx + .73, cy - .6], [cx + .4, cy - 1.0], [cx - .4, cy - 1.0], [cx - .73, cy - .6]];
+      const rows = (surf, xs, ys, name) => ys.forEach((cy, j) => { const o = .62 + .12 * (ys.length - 1 - j);
+        add('EvclVestLam' + name + 'Tiles' + j, xs.flatMap(cx => panel(surf, tile(cx, cy), o, .14, 4, 6)), 'khakiDark', 2);
+        add('EvclVestLam' + name + 'Edges' + j, xs.map(cx => ribbon(trace(surf, [[cx - .55, cy - .72], [cx, cy - .76], [cx + .55, cy - .72]], o + .16), .22, .04)), 'ochre', 2);
+        add('EvclVestLam' + name + 'Studs' + j, xs.map(cx => dot(surf, cx, cy + .6, o + .2, .11)), 'silver', 2); });
+      rows(F, [-3.9, -2.38, -.86].concat([.86, 2.38, 3.9]), [-5.9, -7.65, -9.4], 'F');
+      rows(Bk, [-3.0, -1.5, 0, 1.5, 3.0], [-6.0, -7.75], 'B');
+      add('EvclVestLamZip', [ribbon(trace(F, [[0, -5.1], [0, -7], [0, -9], [0, -11], [0, bot + .2]], .55), .26, .06)], 'silver', 2);
+      add('EvclVestLamBinding', [across(F, -5.6, 5.6, bot + .2, .5, .4, .1), across(Bk, -5.4, 5.4, bot + .2, .5, .4, .1)], 'oliveDark', 2);
+    }
+
+    if (id === 'investigator') {
+      const belt = -11.6;
+      for (const s of [-1, 1]) { const n = s < 0 ? 'R' : 'L';
+        add('EvclHarnessInvStrap' + n, [ribbon(shoulder(s * 3.7, [[-s * 4.4, belt], [-s * 2.0, -9.3], [0, -7.3], [s * 2.0, -5.3], [s * 3.5, -3.2], [s * 3.7, -1.7]], [[s * 3.7, -1.7], [s * 2.0, -4.2], [0, -6.6], [-s * 2.2, -9.1], [-s * 4.3, belt]], .2 + (s > 0 ? .1 : 0)), 1.5, .18)], 'graphite', 2);
+        add('EvclHarnessInvPad' + n, [ribbon(shoulder(s * 3.7, [[s * 3.5, -3.6], [s * 3.7, -1.7]], [[s * 3.7, -1.7], [s * 2.8, -3.2]], .12), 2.1, .3)], 'black', 2);
+        add('EvclHarnessInvSlide' + n, [frameBuckle(F, s * 3.45, -3.0, .75, 1.8, .9, -s * .5)], 'silver', 2);
+        add('EvclHarnessInvSide' + n, [ribbon(sideStrap(s, belt, .2), 1.2, .18)], 'graphite', 2); }
+      add('EvclHarnessInvBelt', [across(F, -5.0, 5.0, belt, .22, 1.2, .18), across(Bk, -5.0, 5.0, belt, .22, 1.2, .18)], 'graphite', 2);
+      add('EvclHarnessInvCenter', [frameBuckle(F, 0, -7.3, .75, 2.0, 1.5)], 'silver', 2);
+      add('EvclHarnessInvPatch', panel(Bk, rect(0, -6.6, 1.9, 1.9, .25), .62, .15, 6, 6), 'leather', 2);
+      add('EvclHarnessInvRelease', [frameBuckle(Bk, 2.4, belt, .65, 1.3, 1.5)], 'silver', 2);
+      /* lamp on the wearer's left strap, 1.2 by 1.8, off */
+      add('EvclHarnessInvLampBody', panel(F, rect(3.0, -4.6, 1.6, 2.4, .35), .55, .7, 4, 4), 'black', 2);
+      add('EvclHarnessInvLampLens', panel(F, rect(3.0, -4.6, 1.1, 1.5, .25), 1.26, .14, 4, 4), 'amberGlass', 2);
+      add('EvclHarnessInvLampCaps', [panel(F, rect(3.0, -3.55, 1.7, .45, .1), 1.2, .22, 4, 2), panel(F, rect(3.0, -5.65, 1.7, .45, .1), 1.2, .22, 4, 2)].flat(), 'silver', 2);
+      /* medical pouch on the wearer's right, 4 by 3 by 1.2, and a small one on the left */
+      const pouch = (name, cx, cy, w, h, depth) => { add('EvclHarnessInvPouch' + name, panel(F, rect(cx, cy, w, h, .55), .4, depth, 8, 8), 'khakiDark', 2);
+        add('EvclHarnessInvFlap' + name, panel(F, rect(cx, cy + h / 2 - .6, w + .15, 1.2, .3), depth + .4, .18, 8, 4), 'khaki', 2);
+        add('EvclHarnessInvTab' + name, panel(F, rect(cx, cy + h / 2 - 1.1, .6, 1.1, .1), depth + .58, .1, 3, 4), 'leather', 2);
+        add('EvclHarnessInvSnap' + name, [dot(F, cx, cy + h / 2 - 1.35, depth + .74, .17)], 'silver', 2); };
+      pouch('Med', -4.0, belt + .2, 4.0, 3.0, 1.2); pouch('Side', 4.3, belt, 2.2, 2.8, .9);
+    }
+  }
+
+  if (id === 'ridgewrist') {
+    for (const left of [true, false]) { const A = forearm(left), bone = A.bi, n = left ? 'L' : 'R', t1 = 1 - A.dt(.3), t0 = t1 - A.dt(3.2), mid = (t0 + t1) / 2;
+      add('EvclWristGuardCuff' + n, sleeve(A, t0, t1, .02, .14), 'graphite', bone);
+      const G = A.frame(mid, 0, .42);
+      add('EvclWristGuardPlate' + n, [G.box(oct(1.8, 3.0, .45), .28, 0, 0, 0, .12)], 'charcoal', bone);
+      add('EvclWristGuardRidge' + n, [G.box(oct(.5, 2.5, .2), .14, 0, 0, .18, .06)], 'graphite', bone);
+      add('EvclWristGuardPins' + n, [[-.6, 1.15], [.6, 1.15], [-.6, -1.15], [.6, -1.15]].map(([x, y]) => G.dot(x, y, .2, .12)), 'silver', bone);
+      add('EvclWristGuardStraps' + n, [t0 + A.dt(.55), t1 - A.dt(.55)].flatMap(q => A.band(q, .45, .2)), 'khakiStrap', bone);
+      add('EvclWristGuardBuckles' + n, [t0 + A.dt(.55), t1 - A.dt(.55)].flatMap(q => buckle(A.frame(q, Math.PI, .4), .6, .65)), 'silver', bone); }
+  }
+
+  if (id === 'quietboots') {
+    for (let i = parts.length - 1; i >= 0; i--) if (parts[i].name === 'BootReflective') parts.splice(i, 1);
+    const shoeParts = parts.filter(p => /^(Shoe|Boot)/.test(p.name || '') && p.geo);
+    for (const s of [1, -1]) { const fb = s > 0 ? 15 : 18, sb = fb - 1, a0 = J[fb], n = s > 0 ? 'L' : 'R', ray = new THREE.Raycaster();
+      const mine = shoeParts.filter(p => { p.geo.computeBoundingBox(); return (p.geo.boundingBox.min.x + p.geo.boundingBox.max.x) * s > 0; }).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
+      const box = new THREE.Box3(); mine.forEach(m => box.union(m.geometry.boundingBox));
+      const rim = new THREE.Box3(); shoeParts.filter(p => /^(ShoeCollar|ShoeShaft)/.test(p.name)).forEach(p => { p.geo.computeBoundingBox(); rim.union(p.geo.boundingBox); });
+      const top = rim.isEmpty() ? box.max.y : rim.max.y, tip = box.max.z;
+      /* a point standing off the boot at a height and an angle round the ankle (0 is the front) */
+      const round = (a, y, o = 0) => { const dir = V3(Math.sin(a), 0, Math.cos(a)), c = V3(a0.x, y, a0.z); ray.set(c.clone().addScaledVector(dir, 3.6 * u), dir.clone().negate()); const h = ray.intersectObjects(mine, false)[0]; const r = h ? 3.6 * u - h.distance : 2.0 * u; return [a0.x + dir.x * (r + o * u), y, a0.z + dir.z * (r + o * u)]; };
+      const down = (x, z, o = 0) => { ray.set(V3(x, top + 3 * u, z), V3(0, -1, 0)); const h = ray.intersectObjects(mine, false)[0]; return [x, (h ? h.point.y : box.min.y + u) + o * u, z]; };
+      const flat = (pts, width, thick, outOf) => { const c = new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), N = pts.length * 5, pos = [], idx = [];
+        for (let i = 0; i <= N; i++) { const t = i / N, p = c.getPoint(t), tan = c.getTangent(t).normalize(), out = outOf(p); out.addScaledVector(tan, -out.dot(tan)).normalize(); const w = tan.clone().cross(out).normalize();
+          for (const [a, b] of [[-1, 0], [-1, 1], [1, 1], [1, 0]]) { const q = p.clone().addScaledVector(w, a * width * u / 2).addScaledVector(out, b * thick * u); pos.push(q.x, q.y, q.z); } }
+        for (let i = 0; i < N; i++) for (let j = 0; j < 4; j++) { const a = i * 4 + j, b = i * 4 + (j + 1) % 4; idx.push(a, b, a + 4, b, b + 4, a + 4); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+      const fromAxis = p => V3(p.x - a0.x, 0, p.z - a0.z).normalize(), upward = () => V3(0, 1, 0);
+      const hoop = (y, w, a1 = -Math.PI, a2 = Math.PI, rise = 0, o = .08) => flat(Array.from({ length: 29 }, (_, i) => { const t = i / 28, a = lerp(a1, a2, t); return round(a, y + rise * (t - .5), o); }), w, .16, fromAxis);
+      /* three laced cross bands: two crossing over the instep and one round the ankle */
+      add('EvclBootCross' + n, [hoop(a0.y + 1.5 * u, .65, -1.9, 1.9, 1.7 * u, .1), hoop(a0.y + 1.5 * u, .65, -1.9, 1.9, -1.7 * u, .24)], 'sageDark', sb);
+      add('EvclBootAnkle' + n, [hoop(a0.y + 2.9 * u, .7)], 'sageDark', sb);
+      add('EvclBootBuckle' + n, [(() => { const p = round(s * 1.25, a0.y + 2.9 * u, .3), g = plate(oct(.9, .85, .15), .18, [0, 0, 0], 0, .05, 0, [oct(.48, .42, .06).reverse()]); g.rotateY(s * 1.25); g.translate(...p); return g; })()], 'ochre', sb);
+      add('EvclBootCuff' + n, [hoop(top - .75 * u, .5, -Math.PI, Math.PI, 0, .03)], 'sageDark', sb);
+      add('EvclBootTab' + n, [flat([round(Math.PI, top - 1.1 * u, .15), round(Math.PI, top - .2 * u, .25), round(Math.PI, top + .7 * u, .35), round(Math.PI, top + .5 * u, .05), round(Math.PI, top - .4 * u, .05)], .7, .14, () => V3(0, 0, -1))], 'khaki', sb);
+      const zt = tip - 1.5 * u, zg = tip - 3.0 * u, line = (z, w, o) => [-1.7, -.9, 0, .9, 1.7].map(x => down(a0.x + x * u * w, z, o));
+      add('EvclBootToeSeam' + n, [flat(line(zt, 1, .04), .22, .08, upward)], 'khaki', fb);
+      add('EvclBootGroove' + n, [flat(line(zg, 1.05, .03), .18, .06, upward)], 'black', fb);
     }
   }
 
