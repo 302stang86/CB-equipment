@@ -99,7 +99,7 @@ const WARDROBE_ITEMS = [
   ['walletChain','Wallet chain',[['left','Left pocket'],['right','Right pocket']]],
   ['noseRing','Nose ring',[['left','Left nostril hoop'],['right','Right nostril hoop']]],
   ['earRings','Ear rings',[['left','Left hoop'],['right','Right hoop'],['both','Pair of hoops']]],
-  ['fingerRing','Finger ring',[['left','Left ring finger'],['right','Right ring finger']]],
+  ['fingerRing','Finger ring',[['pf','Frontier ring'],['left','Left ring finger'],['right','Right ring finger']]],
   ['utilityPouch', 'Utility pouch', [['left', 'Left hip'], ['right', 'Right hip']]],
 ];
 const ANIMAL_PATTERNS = [['leopard', 'Leopard'], ['cheetah', 'Cheetah'], ['animalTiger', 'Tiger fur'], ['zebra', 'Zebra'], ['snakeskin', 'Snakeskin'], ['cowhide', 'Cowhide']];
@@ -2291,6 +2291,7 @@ function buildStreetGear(S, res) {
   if(S.fingerRing!=='none'){
     const side=S.fingerRing==='left'?'L':'R', bone=FI[side][3][0], next=FI[side][3][1];
     const axis=J[next].clone().sub(J[bone]).normalize(), at=J[bone].clone().lerp(J[next],.28);
+    if(S.fingerRing==='pf'){buildRing({S,unit,at,axis,bone,parts,rigid:(g,name,spec,b)=>{const n=g.attributes.position.count,sI=new Uint16Array(n*4),sW=new Float32Array(n*4);for(let i=0;i<n;i++){sI[i*4]=b;sW[i*4]=1;}g.setAttribute('skinIndex',new THREE.BufferAttribute(sI,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sW,4));g.computeVertexNormals();parts.push(Object.assign({geo:g,name},spec));}});return parts;}
     ring('Finger band',bone,at.toArray(),.0082,.0022,axis,{kind:'metal',ck:'fingerRingColor'});
     const face=at.clone().add(new THREE.Vector3(0,.009*unit,0));
     block('Ring signet face',bone,face.toArray(),[.013,.005,.011],{kind:'metal',ck:'fingerRingColor'});
