@@ -4637,6 +4637,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
       if (fire) stripOn(/^GloveGauntlet$/, 'GloveReflective', [mine, p => alongP(p) - 0.68, p => 0.735 - alongP(p)], Y(.0012), { kind: 'cloth', c: '#d9dccf', ck: null, tex: false, sh: 1.25 });
       else stripOn(/^Gloves$/, 'GloveCuff', [mine, p => -past(p) - Y(.004), p => Y(.024) + past(p)], Y(.0016), { ck: 'gloveColor', fab: 'knit', sh: .78 }); }
   }
+  if (S.glv && typeof buildGloves === 'function') buildGloves({ S, H, J, Y, parts, shellF, stripOn, addSkinned, dom, armT, along, HAND, OUT, armLen, P });
   /* ---- plate carrier: panels are pulled over the dressed chest like a stiff plate, then joined by shoulder straps and a side band ---- */
   const arm = S.armor;
   let vest = null;

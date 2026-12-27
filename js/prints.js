@@ -157,11 +157,12 @@ function applyPrint(k) {
   const { S, H, J, Y, parts, stripOn } = k, id = S.print, d = PRINT_ITEMS[id];
   if (!d) return;
   if (d.kind === 'denim') return applyDenim(k, d, id);
-  const u = H / 70, sex = J[13].x > 0 ? 1 : 1, key = id + ':' + [H.toFixed(3), J[13].x.toFixed(4), J[2].z.toFixed(4)].join(',');
+  const u = H / 70, sex = J[13].x > 0 ? 1 : 1, key = id + ':' + (d.paint ? S.sex + ':' : '') + [H.toFixed(3), J[13].x.toFixed(4), J[2].z.toFixed(4)].join(',');
   const isArm = b => b === 6 || b === 7 || b === 10 || b === 11;
   if (d.kind === 'shirt') {
     const mine = parts.filter(p => /^(Top|OuterFastener)/.test(p.name || '') && p.name !== 'TopUnderShirt' && p.geo);
     const bodyGeo = mine.filter(p => /^(Top|TopB|TopTail)$/.test(p.name));
+    if (d.cutout) for (let i = parts.length - 1; i >= 0; i--) if (parts[i].name === 'TopUnderShirt') parts.splice(i, 1); // open and see-through cloth shows the body
     if (d.over) printOversize(mine, J, u);
     let lo = 1e9, hi = -1e9, half = 0;
     const armpit = J[6].y - 4.5 * u;
@@ -200,7 +201,8 @@ function applyPrint(k) {
     if (d.shinobi) { poly(0, [[-.20, .02], [.12, .02], [.36, .55], [.24, 1], [-.02, 1], [.06, .56]], d.second); line(0, [[.12, .02], [.36, .55], [.24, 1]], '#92c1b8', 7); }
     if (d.art) { const A = d.art; let w = chest * A.w, h = w * art.height / art.width; const maxH = torsoH * (A.maxH || 1); if (h > maxH) { w *= maxH / h; h = maxH; }
       c.drawImage(art, (A.panel || 0) * FW + FW / 2 + ((A.off || 0) * chest - w / 2) * px, torsoH * A.top * py, w * px, h * py); }
-    printMaterial(key, cv);
+    if (d.paint) d.paint({ c, at, poly, line, dot, W, FW, px, py, torsoH, chest, u, female: S.sex === 'female' });
+    printMaterial(key, cv, false, d.cutout);
     const clampU = (x, a, b) => Math.max(a, Math.min(b, x));
     if (d.stand) { const ring = printRing(parts, /^Top(Collar|Rim)?$/, 'TopStandCollar', J[3].z + .4 * u, 4.2 * u, 1.55 * u, -.12 * u, 0); if (ring) mine.push(ring); }
     for (const part of mine) {
