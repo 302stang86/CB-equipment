@@ -205,5 +205,59 @@ function buildRing(k) {
       for (const [x, z] of ngon(4, 5.9, 5.9)) plate(ngon(4, 1, 1, 0, x, z), y - .6, y + .8, .25, br);
       const amber = facetPaint('a', 'stone_lilac', '#e59a3c'); plate(ngon(6, 2, 2), y - .3, y + .9, .25, br); gem(ngon(6, 1.7, 1.7), y + 1.8, 3.6, 1.2, .08, amber); }
   };
+  /* missed catalog items */
+  Object.assign(G, {
+    mx01() { const br = paint('b', 'steel_brass', '#a8895a', P => { P.dots(500, 0, 1, ['#e8cc90', '#4a3818'], 1, 5, 41, .6); for (let i = 0; i < 40; i++) { const u = (i * .237) % 1, v = (i * .411) % 1; P.line([[u, v], [u + .03, v + .12]], 'rgba(255,235,190,.5)', 2); } worn(P); });
+      const top = signet({ w0: 4.6, w1: 10, t0: 1.7, t1: 2.7, spec: br }), y = top + 1; plate(ngon(32, 5.6, 4.8), top - 1.2, y, .7, br);
+      tube(ngon(32, 4.2, 3.5).map(([x, z]) => F(x, y + .05, z)), .35, metal('#8a6a34'), true, 64); tube([F(-2, y + .1, -1.6), F(.4, y + .1, .2), F(2.2, y + .1, 1.7)], .3, matte('#4a3818')); },
+    mx02() { const st = paint('b', 'steel_silver', '#a9adbb', P => { let s = 7; const r = () => ((s = s * 1664525 + 1013904223 | 0) >>> 0) / 4294967296; for (let i = 0; i < 900; i++) { const u = r(), v = r(); P.line([[u, v], [u + .03 + .04 * r(), v]], r() < .5 ? 'rgba(255,255,255,.35)' : 'rgba(40,44,60,.35)', 1.2); } }, 2048, 256);
+      band({ w: 9.5, t: 1.9, bevel: .5, spec: st, side: metal('#d0d4de') }); },
+    mx03() { const rg = paint('r', 'steel_rose', '#e3ac97', worn), lt = paint('l', 'steel_rose', '#f4cbb8', worn);
+      for (const s of [-1, 1]) tube(Array.from({ length: 96 }, (_, i) => { const th = i / 96 * TAU; return W(th, RI + .8, s * (.8 + 1.1 * bump(th, 1.1) * Math.sin(th * 3))); }), .72, s > 0 ? rg : lt, true, 220);
+      tube(Array.from({ length: 90 }, (_, i) => { const t = i / 90 * TAU; return F((Math.sin(t) + 2 * Math.sin(2 * t)) * 1.35, RI + 1.9 - Math.sin(3 * t) * .85, (Math.cos(t) - 2 * Math.cos(2 * t)) * 1.15); }), .72, rg, true, 180); },
+    mx04() { ['#c8ccd8', '#a9adbb', '#8f94a4'].forEach((c, k) => tube(Array.from({ length: 180 }, (_, i) => { const th = i / 180 * TAU, a = th * 11 + k * TAU / 3; return W(th, RI + 1.15 + .55 * Math.sin(a * 2), 2 * Math.sin(a)); }), .78, metal(c), true, 420));
+      for (const h of [-2.9, 2.9]) tube(Array.from({ length: 96 }, (_, i) => W(i / 96 * TAU, RI + .8, h)), .6, metal('#d8dce6'), true, 192); },
+    mx05() { const st = paint('b', 'steel_charcoal', '#4a4c58', P => { for (let i = 0; i < 22; i++) { const u = i / 22; P.line([[u, .2], [u + .02, .5], [u, .8]], 'rgba(10,10,16,.75)', 8); P.line([[u + .008, .2], [u + .028, .5], [u + .008, .8]], 'rgba(220,224,235,.4)', 3); } worn(P); });
+      signet({ w0: 6, w1: 10, t0: 1.8, t1: 2.4, spec: st }); const bone = metal('#c8ccd8'), dk = matte('#191a22'), y = RI + 2.4;
+      plate(ngon(12, 3.6, 4.8), y - .6, y + .5, .4, metal('#6a6e7c')); ball(F(0, y + 1.3, 1), 3.1, bone, [1.05, .7, 1.05]); plate([[-2, -1], [2, -1], [1.5, -3.9], [-1.5, -3.9]], y, y + 2, .4, bone);
+      for (const x of [-1.25, 1.25]) ball(F(x, y + 3, .5), 1, dk, [1, .5, 1.15]); plate([[0, -.6], [.65, -1.7], [-.65, -1.7]], y + 1.6, y + 2.5, .1, dk); for (const x of [-.8, 0, .8]) tube([F(x, y + 2.05, -2.4), F(x, y + 2.05, -3.7)], .16, dk); },
+    mx06() { const ag = metal('#c8ccd8'); band({ w: th => 2.4 + 1.2 * bump(th, 1.2), t: 1.4, spec: paint('b', 'steel_silver', '#c4c8d4', worn) });
+      const drop = f => Array.from({ length: 24 }, (_, i) => { const a = i / 24 * TAU, c = Math.cos(a), s = Math.sin(a); return [3.4 * f * s * (1 - .45 * Math.max(0, c) ** 2), (c > 0 ? 6 : 3.6) * f * c - .6]; });
+      plate(drop(1.06), RI + 1, RI + 2.6, .4, ag); gem(drop(.96), RI + 3.4, 2, 1.4, .5, facetPaint('g', 'stone_lilac', '#1f8f5c'));
+      prongs([[0, 5.1], [-3.2, -1], [3.2, -1], [0, -4.1]], RI + 2, RI + 3.9, RI + 4.4, ag, .42); for (const s of [-1, 1]) for (let j = 0; j < 3; j++) ball(W(s * (.62 + j * .13), RI + 1.7 - j * .05, 0), .6 - j * .09, ag); },
+    mx07() { const br = paint('b', 'steel_brass', '#9c7846', worn); const top = signet({ w0: 4.8, w1: 9.6, t0: 1.7, t1: 2.6, spec: br }), y = top + 1.5;
+      plate(ngon(48, 6, 6), top - 1.2, y, .5, br); const dial = paint('d', 'composite_silver', '#e2d2ba', P => { const x = P.x; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; x.strokeStyle = '#5a4028'; x.lineWidth = i % 6 ? 4 : 10; x.beginPath(); x.moveTo(256 + Math.cos(a) * 236, 256 + Math.sin(a) * 236); x.lineTo(256 + Math.cos(a) * (i % 6 ? 205 : 170), 256 + Math.sin(a) * (i % 6 ? 205 : 170)); x.stroke(); } }, 512, 512);
+      plate(ngon(48, 4.9, 4.9), y - .3, y + .1, .08, dial, dial); tube(ngon(48, 5.4, 5.4).map(([x, z]) => F(x, y + .2, z)), .6, br, true, 96);
+      plate([[-.7, 0], [0, 3.9], [.7, 0]], y + .1, y + .55, .05, matte('#a4323c')); plate([[.7, 0], [0, -3.9], [-.7, 0]], y + .1, y + .55, .05, matte('#353a48')); ball(F(0, y + .6, 0), .65, br);
+      /* lid swung open on its hinge */
+      const c = F(0, y + 4.4, -8.6), up = N.clone().multiplyScalar(.9).addScaledVector(U, -.45).normalize(), side = T; for (const [r, t, sp] of [[5.4, .9, br], [3.6, .45, metal('#c09a5c')], [1.8, .4, br]]) tube(Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU; return c.clone().addScaledVector(side, Math.cos(a) * r * m).addScaledVector(up, Math.sin(a) * r * m); }), t, sp, true, 80);
+      sheet(40, 3, (u, v) => c.clone().addScaledVector(side, Math.cos(u * TAU) * 5.4 * v * m).addScaledVector(up, Math.sin(u * TAU) * 5.4 * v * m), br); cyl(F(-1.8, y - .2, -6), F(1.8, y - .2, -6), .75, .75, br); },
+    mx08() { const ch = paint('b', 'composite_charcoal', '#353740', worn); const top = signet({ w0: 5, w1: 9, t0: 1.7, t1: 2.3, spec: ch }), y = top + 1;
+      plate([[-6.6, -4.6], [5, -4.6], [6.6, -3], [6.6, 4.6], [-6.6, 4.6]], top - 1, y, .5, metal('#565966'), paint('card', 'composite_charcoal', '#46506a', P => { for (const v of [.2, .32, .76]) P.line([[.5, v], [.9, v]], '#8cb8ef', 9); P.line([[.1, .85], [.4, .85], [.5, .76]], '#8cb8ef', 7); for (let i = 0; i < 9; i++) P.line([[.55 + i * .04, .5], [.55 + i * .04, .66]], '#e2e6f0', i % 3 ? 6 : 12); }, 512, 384));
+      const gold = metal('#d8b06a'); plate([[-5, -1.6], [-1.6, -1.6], [-1.6, 1.6], [-5, 1.6]], y - .1, y + .5, .15, gold); for (const z of [-.55, .55]) tube([F(-4.9, y + .55, z), F(-1.7, y + .55, z)], .14, matte('#4a3818')); tube([F(-3.3, y + .55, -1.5), F(-3.3, y + .55, 1.5)], .14, matte('#4a3818')); },
+    mx09() { const st = paint('b', 'steel_slate', '#6a7488', worn); band({ w: 7, t: 1.8, bevel: .6, spec: st, side: metal('#a9aebd') });
+      const y = RI + 3.2, body = metal('#8a8f9e'), dk = matte('#2b2d36'); plate([[-2.6, -4], [2.6, -4], [2.6, 3], [-2.6, 3]], RI + 1, y - 1, .4, dk);
+      cyl(F(0, y, -5), F(0, y, 4), 2.1, 2.1, body); for (const z of [-3.6, -2.4, -1.2, 0]) tube(ngon(24, 2.25, 2.25).map(([x, v]) => F(x, y + v, z)), .3, dk, true); cyl(F(0, y, 4), F(0, y, 6.2), 1.7, 1.1, metal('#c2c6d4'));
+      cyl(F(0, y, 6.2), F(0, y, 7), .8, .5, matte('#e8505c')); ball(F(0, y, -5), 2.1, body, [1, 1, .6]); ball(F(0, y + 2.1, 1.6), .7, matte('#b2455a'), [1, .5, 1.4]); tube([F(1.8, y - .5, -4), F(3.4, y - 1.6, -2.4), F(2.8, RI + 1, 0)], .35, matte('#a45a41')); },
+    mx10() { const bk = paint('b', 'composite_charcoal', '#22232b', P => { P.line([[0, .5], [1, .5]], '#8cb8ef', 10); P.line([[0, .5], [1, .5]], '#e8f6ff', 3); for (const u of [.2, .5, .8]) P.line([[u, .1], [u, .9]], 'rgba(0,0,0,.6)', 6); }, 2048, 256);
+      band({ w: 7.8, t: 2.1, ri: RI, bevel: 1, spec: bk, side: metal('#3a3c48'), inner: matte('#3a3c48') });
+      for (const th of [-.45, 0, .45]) { ball(W(PI + th, RI - .1, 0), 1.3, matte(th ? '#4ac08a' : '#c8505c'), [1, .5, 1]); } plate(ngon(24, 1.9, 2.8), RI + 1.6, RI + 2.35, .15, metal('#4a4d5a'), matte('#7ec8f4')); },
+    mx11() { const st = paint('b', 'steel_charcoal', '#4a4c58', worn); const top = signet({ w0: 6, w1: 11, t0: 2, t1: 3.2, spec: st }), y = top + 1.8, br = metal('#b28a54'), sv = metal('#c2c6d4');
+      plate(ngon(48, 7.6, 7.6), top - 1.4, y, .7, st); plate(Array.from({ length: 96 }, (_, i) => { const a = i / 96 * TAU, r = i % 4 < 2 ? 8.2 : 7.5; return [Math.cos(a) * r, Math.sin(a) * r]; }), y - 1.5, y - .3, .15, br);
+      const dial = paint('d', 'composite_brass', '#2f3b5a', P => { const x = P.x; for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; x.strokeStyle = '#e2d2ba'; x.lineWidth = i % 5 ? 3 : 9; x.beginPath(); x.moveTo(256 + Math.cos(a) * 244, 256 + Math.sin(a) * 244); x.lineTo(256 + Math.cos(a) * (i % 5 ? 222 : 196), 256 + Math.sin(a) * (i % 5 ? 222 : 196)); x.stroke(); } for (const r of [150, 70]) { x.lineWidth = 5; x.beginPath(); x.arc(256, 256, r, 0, 7); x.stroke(); } }, 512, 512);
+      plate(ngon(48, 6, 6), y - .3, y + .1, .08, dial, dial); tube(ngon(48, 6.6, 6.6).map(([x, z]) => F(x, y + .25, z)), .75, br, true, 96);
+      tube([F(0, y + .5, 0), F(2.6, y + .5, 3.6)], .38, sv); tube([F(0, y + .5, 0), F(-3.8, y + .5, .8)], .28, sv); ball(F(0, y + .6, 0), .9, br);
+      for (const s of [-1, 1]) cyl(F(s * 7.6, y - 1, 2), F(s * 9.6, y - 1, 2.6), 1.2, 1.3, br, 12); },
+    mx12() { const rg = metal('#c9c4d8'), dk = metal('#6c6488');
+      for (const h of [-6, 1]) { band({ w: 2.4, t: 1.2, h: () => h, bevel: .35, spec: paint('b' + (h > 0 ? 'u' : 'l'), 'steel_silver', '#b4b0c8', worn) }); ball(W(0, RI + 1.6, h), 1.3, matte('#7d5aa8')); }
+      for (const s of [-1, 1]) tube([W(s * .5, RI + 1.2, -5.6), W(s * .25, RI + 2, -2.4), W(0, RI + 1.7, .6)], .45, dk);
+      band({ w: 4, t: 1.3, h: () => 9, bevel: .4, spec: paint('t', 'steel_silver', '#b4b0c8', worn) }); tube([W(0, RI + 1.4, 1.4), W(0, RI + 2.2, 5), W(0, RI + 1.6, 8.6)], .4, rg);
+      const path = [[RI + 1.6, 9], [RI + 2.4, 13], [RI + 1.2, 17.5], [RI - 2, 21.5], [RI - 6.5, 24]]; const c = new THREE.CatmullRomCurve3(path.map(([y, z]) => F(0, y, z)));
+      for (let i = 0; i < 14; i++) { const a = c.getPoint(i / 14), b = c.getPoint((i + 1) / 14), r = 2.7 * (1 - i / 15); cyl(a, b, r, 2.7 * (1 - (i + 1) / 15), i < 3 ? dk : rg, 16); if (i < 13) ball(b, 2.7 * (1 - (i + 1) / 15), i < 3 ? dk : rg); } },
+    mx13() { const ch = paint('b', 'composite_charcoal', '#353740', P => { P.line([[0, .3], [1, .3]], '#b97552', 16); P.line([[0, .7], [1, .7]], '#b97552', 16); for (let i = 0; i < 60; i++) P.line([[i / 60, .24], [i / 60 + .006, .36]], '#5a2c18', 4); }, 2048, 256);
+      signet({ w0: 7, w1: 9.6, t0: 2, t1: 2.6, spec: ch }); const cu = metal('#c07a54'), y = RI + 2.6, rock = facetPaint('r', 'stone_charcoal', '#4a7a8a');
+      plate(ngon(9, 4.8, 4.8), y - 1.2, y + .6, .5, cu); gem([[-3.8, -1.2], [-2, -3.7], [1.8, -3.2], [3.9, -.4], [2.4, 3.3], [-1.6, 3.6]], y + 1.8, 4.2, 1, .25, rock); gem(ngon(5, 1.4, 1.4, 0, 2.2, 1.8), y + 2.6, 3, 1, .1, rock);
+      prongs([[-3.9, -2.2], [3.6, -2.4], [3.4, 2.8], [-3.3, 2.8]], y, y + 2.6, y + 3.4, cu, .6); for (const s of [-1, 1]) tube([W(s * .8, RI + 2.4, -2), W(s * 1.5, RI + 2.3, 0), W(s * 2.3, RI + 2.2, 1.5)], .4, cu); },
+  });
   if (G[id]) G[id]();
 }
