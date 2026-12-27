@@ -127,8 +127,11 @@ function buildEvcl(k) {
   for (let i = 0; i < ep.length; i += 3) { eyeY += ep[i + 1]; if (ep[i] > 0) { eyeX += ep[i]; eyeN++; } }
   eyeY /= ep.length / 3; eyeX /= eyeN || 1;
 
+  /* a costume puts on its borrowed gear first, in its own colours */
+  if (String(id).startsWith('cs_')) for (const [gear, map] of COSTUMES[id].gear) buildEvcl(Object.assign({}, k, { S: Object.assign({}, S, { evcl: gear }), over: true, remap: map || {} }));
+  let legKit = null, armKit = null; const CS_ = String(id).startsWith('cs_');
   const done = [];
-  const add = (name, geos, paint, bone = 4) => { if (!geos.length) return; const from = parts.length; rigid(merge(geos), name, { kind: 'cloth', ck: null, c: EVCL_PAINT[paint].split('|')[0], double: true }, bone); parts[from].paint = EVCL_PAINT[paint]; done.push(parts[from]); };
+  const add = (name, geos, paint, bone = 4) => { if (!geos.length) return; paint = (k.remap && k.remap[paint]) || paint; if (paint === 'none') return; const from = parts.length; rigid(merge(geos), name, { kind: 'cloth', ck: null, c: EVCL_PAINT[paint].split('|')[0], double: true }, bone); parts[from].paint = EVCL_PAINT[paint]; done.push(parts[from]); };
   const at = (a, y, o = 0, hairToo = true) => { const r = head(a, y, hairToo) + o; return [Math.sin(a) * r, y, cz + Math.cos(a) * r]; };
 
   /* a flat bevelled plate: outline in inches, turned to face angle a, centre at p */
@@ -377,7 +380,7 @@ function buildEvcl(k) {
       return { box: (p, depth, x = 0, y = 0, z = 0, bevel = .06, holes = []) => put(plate(p, depth, [x * u, y * u, z * u], 0, bevel, 0, holes)), dot: (x, y, z, r = .1) => put(rivet([x * u, y * u, z * u], r)) }; };
     return { bi, frame, centre, len }; };
 
-  if (String(id).startsWith('lg_')) { /* leg frames: rays go outward from inside the limb, so the other leg is never picked up */
+  if (String(id).startsWith('lg_') || CS_) { /* leg frames: rays go outward from inside the limb, so the other leg is never picked up */
     /* armor worn over trousers is measured on the trousers as well as the skin */
     /* binned surface samples instead of rays: trousers are too dense to raycast. Points are vertices, edge midpoints and face centres */
     const pts = [];
@@ -406,19 +409,23 @@ function buildEvcl(k) {
       return { bi, band, frame, at3, dt }; };
     /* round the hips: y in inches below the top of the hips, a = 0 in front */
     const top = J[0].y + 1.3 * u, wg = new Array(40 * 72).fill(0);
-    for (const p of pts) { const i = Math.round((top - p[1]) / (.5 * u)); if (i < 0 || i >= 40) continue; const x = p[0] - J[0].x, z = p[2] - J[0].z, r = Math.hypot(x, z); if (r > 9 * u) continue; const j = (Math.round(Math.atan2(x, z) / (2 * Math.PI) * 72) + 72) % 72; if (r > wg[i * 72 + j]) wg[i * 72 + j] = r; }
+    /* belts of a costume go over its shirt as well */
+    const hipPts = CS_ || k.over ? pts.concat(parts.filter(p => /^Top(B|Tail|Hem)?$/.test(p.name || '') && p.geo).flatMap(p => { const a = p.geo.attributes.position, o = []; for (let i = 0; i < a.count; i++) if (a.getY(i) < J[0].y + 3 * u && Math.abs(a.getX(i)) < 8.4 * u) o.push([a.getX(i), a.getY(i), a.getZ(i)]); return o; })) : pts;
+    for (const p of hipPts) { const i = Math.round((top - p[1]) / (.5 * u)); if (i < 0 || i >= 40) continue; const x = p[0] - J[0].x, z = p[2] - J[0].z, r = Math.hypot(x, z); if (r > 9 * u) continue; const j = (Math.round(Math.atan2(x, z) / (2 * Math.PI) * 72) + 72) % 72; if (r > wg[i * 72 + j]) wg[i * 72 + j] = r; }
     fill(wg, 72, 40, 5 * u);
     const wcast = (i, j) => wg[Math.min(39, i) * 72 + j];
     const waist = (y, a, o) => { const down = -y, i = Math.max(0, Math.round(down / .5)); let j = Math.round(a / (2 * Math.PI) * 72); j = ((j % 72) + 72) % 72; let r = 0; for (let q = 0; q <= Math.min(i, 8); q++) r = Math.max(r, wcast(q, j)); r = Math.max(r, wcast(i, j)) + o * u; return [J[0].x + Math.sin(a) * r, top + y * u, J[0].z + Math.cos(a) * r]; };
-    legArmor({ id, add, thigh: left => limb(left ? 13 : 16, 5.4), shin: left => limb(left ? 14 : 17, 4.6), buckle, rivet, sheet, oct, plate, u, lerp, waist, V: (x, y, z) => new THREE.Vector3(x, y, z) });
+    legKit = { thigh: left => limb(left ? 13 : 16, 5.4), shin: left => limb(left ? 14 : 17, 4.6), waist };
+    if (!CS_) legArmor({ id, add, thigh: left => limb(left ? 13 : 16, 5.4), shin: left => limb(left ? 14 : 17, 4.6), buckle, rivet, sheet, oct, plate, u, lerp, waist, V: (x, y, z) => new THREE.Vector3(x, y, z) });
   }
 
-  if (String(id).startsWith('aa_')) { /* the upper arm uses the same frame as the forearm, from shoulder to elbow */
+  if (String(id).startsWith('aa_') || CS_) {
+    const cloth = k.over || CS_ ? parts.filter(p => /^Top(B|Tail)?$/.test(p.name || '') && p.geo).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))) : []; /* the upper arm uses the same frame as the forearm, from shoulder to elbow */
     const arm = (bi) => { const e = V(J[bi].x, J[bi].y, J[bi].z), w = V(J[bi + 1].x, J[bi + 1].y, J[bi + 1].z), d = w.clone().sub(e).normalize();
       const n0 = bi === 6 || bi === 10 ? V(bi === 6 ? 1 : -1, .25, .1) : V(0, 1, .75); n0.addScaledVector(d, -n0.dot(d)).normalize(); const m0 = d.clone().cross(n0).normalize(), ray = new THREE.Raycaster(), max = (bi === 6 || bi === 10 ? 2.6 : 2.6) * u;
       const dirOf = th => n0.clone().multiplyScalar(Math.cos(th)).addScaledVector(m0, Math.sin(th));
       /* rays are costly, so each arm is measured once on a grid and read between the points */
-      const seen = new Map(), cast = (i, j) => { const key = i * 1000 + j; let r = seen.get(key); if (r === undefined) { const c = e.clone().lerp(w, i / 40), dir = dirOf(j / 48 * 2 * Math.PI); ray.set(c.clone().addScaledVector(dir, 4 * u), dir.clone().negate()); const h = ray.intersectObject(skin[0], false)[0]; r = h ? Math.min(max, Math.max(.6 * u, 4 * u - h.distance)) : 1.3 * u; seen.set(key, r); } return r; };
+      const seen = new Map(), cast = (i, j) => { const key = i * 1000 + j; let r = seen.get(key); if (r === undefined) { const c = e.clone().lerp(w, i / 40), dir = dirOf(j / 48 * 2 * Math.PI); ray.set(c.clone().addScaledVector(dir, 4 * u), dir.clone().negate()); const h = (cloth.length ? ray.intersectObjects([skin[0], ...cloth], false) : ray.intersectObject(skin[0], false))[0]; r = h ? Math.min(max, Math.max(.6 * u, 4 * u - h.distance)) : 1.3 * u; seen.set(key, r); } return r; };
       const radius = (t, th) => { const x = t * 40, y = th / (2 * Math.PI) * 48, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, J0 = ((j % 48) + 48) % 48, J1 = (J0 + 1) % 48;
         return (cast(i, J0) * (1 - a) + cast(i + 1, J0) * a) * (1 - b) + (cast(i, J1) * (1 - a) + cast(i + 1, J1) * a) * b; };
       const at3 = (t, th, o = 0) => e.clone().lerp(w, t).addScaledVector(dirOf(th), radius(t, th) + o * u).toArray(), len = e.distanceTo(w), dt = x => x * u / len;
@@ -428,7 +435,8 @@ function buildEvcl(k) {
         return { box: (pts, depth, x = 0, y = 0, z = 0, bevel = .06, holes = []) => put(plate(pts, depth, [x * u, y * u, z * u], 0, bevel, 0, holes)), dot: (x, y, z, r = .1) => put(rivet([x * u, y * u, z * u], r)) }; };
       const backTh = t => { let best = 0, z = 1e9; for (let i = 0; i < 48; i++) { const th = i / 48 * 2 * Math.PI, q = dirOf(th).z; if (q < z) { z = q; best = th; } } return best; };
       return { bi, band, frame, at3, dt, backTh }; };
-    armArmor({ id, add, forearm: left => arm(left ? 7 : 11), upper: left => arm(left ? 6 : 10), sleeve, buckle, rivet, sheet, oct, u, lerp, V: (x, y, z) => new THREE.Vector3(x, y, z) });
+    armKit = { fore: left => arm(left ? 7 : 11), upper: left => arm(left ? 6 : 10) };
+    if (!CS_) armArmor({ id, add, forearm: left => arm(left ? 7 : 11), upper: left => arm(left ? 6 : 10), sleeve, buckle, rivet, sheet, oct, u, lerp, V: (x, y, z) => new THREE.Vector3(x, y, z) });
   }
 
   if (id === 'bracers') {
@@ -716,9 +724,9 @@ function buildEvcl(k) {
   }
 
   /* ---- group 5 (EVCL 17 to 20): chest rigs and shoulder guards ---- */
-  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator', 'stabilizer', 'medharness', 'powerpack', 'samplepack', 'surveyrig', 'glider', 'manipulators', 'hydration'].includes(id) || /^(ca|jk)_/.test(String(id))) {
-    const CA = /^(ca|jk)_/.test(String(id)), za = (J[2].z + J[3].z) / 2, ray = new THREE.Raycaster();
-    const worn = /^jk_(parka|recon)$/.test(String(id)) ? parts.filter(p => /^Top(B|Tail)?$/.test(p.name || '') && p.geo).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))) : [], solid = [...skin, ...worn];
+  if (['chestplate', 'weightvest', 'harness', 'guards', 'utilvest', 'ridgeplate', 'ridgemantle', 'lamellar', 'glidermantle', 'investigator', 'stabilizer', 'medharness', 'powerpack', 'samplepack', 'surveyrig', 'glider', 'manipulators', 'hydration'].includes(id) || /^(ca|jk|cs)_/.test(String(id))) {
+    const CA = /^(ca|jk|cs)_/.test(String(id)), za = (J[2].z + J[3].z) / 2, ray = new THREE.Raycaster();
+    const worn = /^jk_(parka|recon)$/.test(String(id)) || k.over || CS_ ? parts.filter(p => /^Top(B|Tail)?$/.test(p.name || '') && p.geo).map(p => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))) : [], solid = [...skin, ...worn];
     const cast = (from, dir) => { if (CA) { caster.set(from, dir); return caster.intersectObjects(solid, false)[0]; } ray.set(from, dir); return ray.intersectObjects(skin, false)[0]; };
     const tops = new Map(), topY = (x, z) => { if (!CA) return topY0(x, z); const key = Math.round(x / u * 25) + ',' + Math.round(z / u * 25); if (!tops.has(key)) tops.set(key, topY0(x, z)); return tops.get(key); };
     const topY0 = (x, z) => { const h = cast(V3(x, J[4].y + 6 * u, z), V3(0, -1, 0)); return h ? h.point.y : null; };
@@ -911,6 +919,8 @@ function buildEvcl(k) {
     const capeSheet = (S0, t0, t1, d, na = 64, nt = 12, a0 = -Math.PI, a1 = Math.PI) => sheet(na, nt, (s, q) => S0(lerp(a0, a1, s), lerp(t0, t1, q), d));
     const roll = (S0, t, rad, a0, a1, d, grow = 0) => sheet(64, 10, (s, q) => { const a = lerp(a0, a1, s), p = S0(a, t, d), r = (rad + grow * Math.pow(Math.max(0, -Math.cos(a)), 2)) * u, v = q * 2 * Math.PI, k = Math.cos(v) * r; return [p[0] + Math.sin(a) * k * .7, p[1] + Math.sin(v) * r, p[2] + Math.cos(a) * k * .7]; });
 
+    if (CS_) buildCostume({ parts, S, skinG: skin[0].geometry, id, add, F, Bk, panel, slab, rect, dot, ribbon, trace, shoulder, sideStrap, sidePanel, across, frameBuckle, capeSurf, capeSheet, roll, sheet, rivet, plate, oct, nb, sy, u, lerp, za, J, V: V3, head, eyeY, eyeX, cz, sstep, B, at, strap, hwAt, topY, legs: legKit, arms: armKit,
+      can: (a, b, r, seg = 12) => { const A = V3(...a), B2 = V3(...b), d = B2.clone().sub(A), g = new THREE.CylinderGeometry(r * u, r * u, d.length(), seg); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()))); g.translate(...A.add(B2).multiplyScalar(.5).toArray()); return g; } });
     if (String(id).startsWith('jk_')) buildJacket({ jb: (() => { let lo = 1e9; for (const m of worn) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i)) < 5 * u) lo = Math.min(lo, a.getY(i)); } return lo < 1e8 ? (lo - sy) / u : nb; })(), id, add, F, Bk, panel, slab, rect, dot, ribbon, trace, shoulder, across, frameBuckle, capeSurf, capeSheet, roll, sheet, rivet, nb, sy, u, lerp, za, J, V: V3, head, eyeY, cz, sstep, B, at, strap,
       tube: (pts, r, closed = false) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), closed), pts.length * 3, r * u, 7, closed); return g; },
       can: (a, b, r, seg = 12) => { const A = V3(...a), B2 = V3(...b), d = B2.clone().sub(A), g = new THREE.CylinderGeometry(r * u, r * u, d.length(), seg); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()))); g.translate(...A.add(B2).multiplyScalar(.5).toArray()); return g; } });

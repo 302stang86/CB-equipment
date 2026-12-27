@@ -88,6 +88,11 @@ function skirtWear(k) {
   /* the skirt cloth itself, laid out again so the paint runs once round it */
   const cloth = (key, fx, skip) => { parts.splice(parts.indexOf(part), 1); layer('Bottom', 0, 1, 0, NA2, 0, key, (t, r) => [t * fx, 1 - r], NR - 1); const g = parts[parts.length - 1].geo; if (skip) { const ix = g.index.array, keep = []; for (let q = 0; q < ix.length; q += 6) { const v = ix[q]; if (!skip(Math.floor(v / (NA2 + 1)), v % (NA2 + 1))) keep.push(...ix.slice(q, q + 6)); } g.setIndex(keep); } };
 
+  const cfg = SKIRT_ITEMS[id];
+  if (cfg) { const slits = (cfg.slit || []).map(([f, s0]) => [Math.round(NA2 * f), Math.round((s0 + .02) * (NR - 1))]);
+    cloth(mat(':body', cfg.w || 1024, cfg.h || 512, cfg.draw, !!cfg.rep, !!cfg.cut), cfg.rep || 1, slits.length ? (r, j) => slits.some(([js, r0]) => (j === js) && r >= r0) : null);
+    for (const [js, r0] of slits) { const s0 = r0 / (NR - 1), e = []; for (let i = 0; i <= 14; i++) e.push(at(1 - (1 - s0) * i / 14, js, .05)); for (let i = 0; i <= 14; i++) e.push(at(s0 + (1 - s0) * i / 14, js + 1, .05)); hard('BottomSlitEdge' + js, lxTube(e, (cfg.edge || .1) * u, false, 90), .7, js, mat(':edge', 64, 64, g => printCloth(g, 0, 0, 64, 64, cfg.edgeHex || '#222222', 3), true)); }
+    if (cfg.extra) cfg.extra({ layer, mat, at, nr, hard, ring, plateAt, NA2, NR, u, steel, dark, S }); return; }
   if (id === 'sk01') { const js = NA2 / 4, S0 = .42; /* wearer's left side */
     cloth(mat(':body', 1024, 512, (g, w, h) => { g.drawImage(PRINT_ART.lx06_tile, 0, 0, w / 2, h); g.drawImage(PRINT_ART.lx06_tile, w / 2, 0, w / 2, h); g.strokeStyle = 'rgba(170,176,195,.65)'; g.lineWidth = 3; g.setLineDash([11, 8]); for (const y of [.115, .955, .975]) { g.beginPath(); g.moveTo(0, h * y); g.lineTo(w, h * y); g.stroke(); } for (const x of [.09, .41, .59, .91, .75]) { g.beginPath(); g.moveTo(w * x, h * .13); g.lineTo(w * x, h * .95); g.stroke(); } }), 1, (r, j) => j === js && r >= Math.round(S0 * (NR - 1)));
     const edge = []; for (let i = 0; i <= 14; i++) edge.push(at(1 - (1 - S0) * i / 14, js, .05)); for (let i = 0; i <= 14; i++) edge.push(at(S0 + (1 - S0) * i / 14, js + 1, .05)); hard('BottomSlitEdge', lxTube(edge, .11 * u, false, 90), .7, js, dark);

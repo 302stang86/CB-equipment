@@ -2611,7 +2611,7 @@ function buildClothMH(S, res) {
     clothRay.set(new THREE.Vector3(cx, y, cz), new THREE.Vector3(dx, 0, dz)); const hit = clothRay.intersectObjects(bareSkin, false)[0]; return [Math.min(hit ? hit.distance : Y(.05), wall, Y(.2)), !!hit && hit.distance < wall * .985]; };
   const crotchY = measured('crotch', () => { for (let y = J[13].y; y > J[14].y; y -= Y(.004)) if (legRay(1, y, -Math.PI / 2)[1]) return y; return J[13].y - Y(.06); });
   const hipC = J[0].z, hipRay = outerReach(clothRay, bareSkin, hipC);
-  const CUT = S.print && typeof DENIM_ITEMS !== 'undefined' && DENIM_ITEMS[S.print] ? DENIM_ITEMS[S.print].cut : null;
+  const PB = S.printB || S.print, SKC = typeof SKIRT_ITEMS !== 'undefined' ? SKIRT_ITEMS[PB] : null, CUT = PB && typeof DENIM_ITEMS !== 'undefined' && DENIM_ITEMS[PB] ? DENIM_ITEMS[PB].cut : null;
   const legCloth = pant ? (() => {
     // extra room at the thigh, then the width of the leg at knee and hem as a share of the thigh
     const W = { pants: [.006, .82, .74], lowjeans: [.004, .76, .64], jeans: [.005, .79, .69], bootcut: [.004, .74, .96], cargo: [.012, .94, .84], baggycargo: [.022, 1.12, 1.04], loosepants: [.016, 1.02, .96], workpants: [.010, .90, .84], tactical: [.008, .86, .70], paintball: [.016, 1.02, .78], joggers: [.011, .90, .70], turnoutpants: [.024, 1.10, 1.06], dresspants: [.006, .86, .80], futurepants: [.006, .82, .70], leggings: [0, 0, 0], capri: [.005, .84, .78], bermuda: [.008, 1.02, 1.02], shorts: [.010, 1.07, 1.07], cargoshorts: [.017, 1.16, 1.16], hot: [.003, .98, .98], athleticshorts: [.013, 1.15, 1.15], denimshorts: [.004, 1.02, 1.02] }[S.bottom] || [.008, .85, .75];
@@ -3009,6 +3009,7 @@ function buildClothMH(S, res) {
     }
   }
     if (S.print && typeof applyPrint === 'function') applyPrint({ S, H, J, Y, parts, stripOn });
+    if (S.printB && typeof applyPrint === 'function') applyPrint({ S: Object.assign({}, S, { print: S.printB }), H, J, Y, parts, stripOn });
     if (S.evcl && typeof evclSuit === 'function') evclSuit({ S, H, J, Y, parts, stripOn });
 if (S.top === 'turnout') for (const [i, y] of [Y(tailHem + .034), Y(.665)].entries())
     stripOn(/^(TopB?|TopTail)$/, 'TurnoutReflective' + i, [(p, b) => ARM.has(b) ? -1 : p[1] - y + Y(.0105), p => y + Y(.0105) - p[1]], Y(.0012), { ck: 'topReflectColor', tex: false });
@@ -3299,13 +3300,13 @@ if (S.top === 'turnout') { const ax = [6, 7, 8].map(j => Math.abs(J[j].x)); for 
       /* the top loops hug the waist (0.004 m off the body); the lower skirt opens out to the hips over the next few rows */
       const m = sstepF(0.02, 0.2, s), lerpV = (p, q) => p + (q - p) * m; rows.push({ s, y, e: { xm: lerpV(W0.xm, run.xm), zf: lerpV(W0.zf, run.zf), zb: lerpV(W0.zb, run.zb) } }); }
     const NB2 = 96, rings = [], wI = [], wW = [], colS = [], flareK = mini ? 0.14 : 0.17;
-    rows.forEach((rw, i) => { const s = rw.s, fl = 1 + (S.print === 'sk01' ? .03 : flareK) * Math.pow(Math.max(0, s - 0.08) / 0.92, 0.85), SK = /^sk/.test(S.print || ''), amp = (SK ? 0 : mini ? 0.045 : 0.03) * sstepF(0.1, 0.4, s), ring = [], cz = (rw.e.zf + rw.e.zb) / 2;
+    rows.forEach((rw, i) => { const s = rw.s, fl = 1 + (PB === 'sk01' ? .03 : SKC && SKC.flare !== undefined ? SKC.flare : flareK) * Math.pow(Math.max(0, s - 0.08) / 0.92, 0.85), SK = /^sk/.test(PB || '') || (SKC && !SKC.pleat), amp = (SK ? 0 : mini ? 0.045 : 0.03) * sstepF(0.1, 0.4, s), ring = [], cz = (rw.e.zf + rw.e.zb) / 2;
       /* body surface radius around this ring (widest skin point in each direction, from the torso, pelvis and thighs), so the fabric always sits outside the skin */
       rw.bt = new Float32Array(NB2); for (let v = 0; v < NB; v++) { const b = dom(v); if (b > 2 && !LEG.has(b)) continue; if (P[v * 3 + 1] > rw.y + 0.01 * H || P[v * 3 + 1] < rw.y - 0.04 * H) continue;
         const dx = P[v * 3], dz = P[v * 3 + 2] - cz, a = Math.atan2(dx, dz), bi = ((Math.round((a < 0 ? a + Math.PI * 2 : a) / (Math.PI * 2) * NB2) % NB2) + NB2) % NB2, r = Math.hypot(dx, dz); if (r > rw.bt[bi]) rw.bt[bi] = r; }
       { const c0 = rw.bt.slice(); for (let q = 0; q < NB2; q++) rw.bt[q] = Math.max(c0[q], c0[(q + 1) % NB2], c0[(q + NB2 - 1) % NB2]); }
       const band = s < 0.12 ? 0 : 1, off = hug + (1 - sstepF(0, 0.2, s)) * 0 + sstepF(0.1, 0.3, s) * 0.006 * H;
-      for (let j = 0; j <= NA2; j++) { let th = (j % NA2) / NA2 * Math.PI * 2; if (S.print === 'sk01') { const d = j - (NA2 / 4 + .5), g = sstepF(.42, 1, s) * .17 * Math.exp(-Math.abs(d) / 9); if (Math.abs(d) < 40) th += Math.sign(d) * g; } const sx = Math.sin(th), cs = Math.cos(th), rx = rw.e.xm + off, rz = (cs > 0 ? rw.e.zf - cz : cz - rw.e.zb) + off;
+      for (let j = 0; j <= NA2; j++) { let th = (j % NA2) / NA2 * Math.PI * 2; if (SKC && SKC.slit) for (const [f, s0, wide] of SKC.slit) { let d = j - (NA2 * f + .5); if (d > NA2 / 2) d -= NA2; if (d < -NA2 / 2) d += NA2; if (Math.abs(d) < 40) th += Math.sign(d) * sstepF(s0, 1, s) * wide * Math.exp(-Math.abs(d) / 9); } if (PB === 'sk01') { const d = j - (NA2 / 4 + .5), g = sstepF(.42, 1, s) * .17 * Math.exp(-Math.abs(d) / 9); if (Math.abs(d) < 40) th += Math.sign(d) * g; } const sx = Math.sin(th), cs = Math.cos(th), rx = rw.e.xm + off, rz = (cs > 0 ? rw.e.zf - cz : cz - rw.e.zb) + off;
         const wave = Math.abs(((th / (Math.PI * 2) * PLEAT) % 1) * 2 - 1), pl = 1 + amp * (wave - 0.5) * 2;
         /* extra room over the front thighs so a raised knee pushes the fabric forward instead of cutting through it */
         const fwd = cs > 0 ? 0.025 * k * sstepF(0.12, 0.55, s) * Math.pow(cs, 1.2) : 0;
@@ -3335,7 +3336,7 @@ if (S.top === 'turnout') { const ax = [6, 7, 8].map(j => Math.abs(J[j].x)); for 
     g.setAttribute('skinIndex', new THREE.BufferAttribute(sI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sW, 4)); g.computeVertexNormals();
     const wc = wearCol(g); for (let q = 0; q < n; q++) for (let c = 0; c < 3; c++) cs2[q * 3 + c] = wc[q * 3 + c] * colS[q]; g.setAttribute('color', new THREE.Float32BufferAttribute(cs2, 3));
     parts.push({ geo: finishTex(g, true), name: 'Bottom', kind: 'cloth', ck: 'bottomColor', double: true, pk: 'bottomPattern', ck2: 'bottomColor2', fk: 'bottomFabric', fab: 'plain' });
-    if (/^sk/.test(S.print || '')) skirtWear({ S, H, J, parts, rings, rows, wI, wW, MW, NA2, part: parts[parts.length - 1] });
+    if (/^sk/.test(PB || '') || SKC) skirtWear({ S: Object.assign({}, S, { print: PB }), H, J, parts, rings, rows, wI, wW, MW, NA2, part: parts[parts.length - 1] });
   }
   /* ---- robot kit: a dark ribbed undersuit plus separate rigid armor plates, each weighted 100% to one bone so the metal never bends like cloth ---- */
   if (S.mechSuit === 'on' || S.mechArms === 'on' || S.mechLegs === 'on' || S.mechHands === 'on' || S.mechTorso === 'on' || (S.mechHead && S.mechHead !== 'none')) {
@@ -4368,7 +4369,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
           const y=J[j].y-t*length, x=lerp(J[j].x,J[j+2].x,t), z=clothZ(x,y,true);
           if(z!==null)pts.push([x,y,z+Y(.0015)]);
         }
-        if(pts.length>2)if(!String(S.print).startsWith('dn'))addSkinned(tubeG(pts,Y(S.bottom==='dresspants'?.0009:.0013),false),'BottomPressedSeam',{kind:'cloth',ck:'bottomColor',sh:S.bottom==='dresspants'?.76:.88,tex:false});
+        if(pts.length>2)if(!/^(dn|c)/.test(String(PB)))addSkinned(tubeG(pts,Y(S.bottom==='dresspants'?.0009:.0013),false),'BottomPressedSeam',{kind:'cloth',ck:'bottomColor',sh:S.bottom==='dresspants'?.76:.88,tex:false});
       }
     }
     pocketMat.dispose();

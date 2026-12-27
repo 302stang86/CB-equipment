@@ -210,7 +210,7 @@ function applyPrint(k) {
       const trimV = d.trim === 'second' ? .25 : .75;
       printUV(part, key, (P, N, bone) => {
         const cx = (P[0][0] + P[1][0] + P[2][0]) / 3, sleeve = isArm(bone) && Math.abs(cx) > Math.abs(J[6].x) * .98;
-        if (trim && !d.all && !d.cover) return P.map(p => [.90 + (p[0] / u % 6) / 80, trimV + (p[1] / u % 6) / 60]);
+        if (trim && !d.all && !d.cover) return P.map(p => [.90 + (((p[0] / u) % 6 + 6) % 6) / 80, trimV + (((p[1] / u) % 6 + 6) % 6) / 60]);
         if ((d.all || d.cover) && (sleeve || trim)) return P.map(p => [clampU(FW / W / 2 + (p[2] - J[6].z) * px / W, .002, FW / W - .002), clampU(1 - (torsoH * .22 + Math.abs(p[0]) - Math.abs(J[6].x)) / torsoH, .002, .998)]);
         if (sleeve || trim) return P.map(p => [clampU(.9375 + (p[2] - J[6].z) / (9 * u) * .06, .876, .999), clampU(.75 + (Math.abs(p[0]) - Math.abs(J[6].x)) / (30 * u) * .48, .51, .99)]);
         const back = N[2] < 0, pan = back ? 1 : 0;
