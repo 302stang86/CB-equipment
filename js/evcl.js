@@ -1,6 +1,6 @@
 /* Equipment Visual Construction Library (EVCL) gear: rigid head and face items built to the written sizes.
    Sizes are inches on a 70 inch adult. Wearer's right is -x, the face looks toward +z. */
-const EVCL_PAINT = { sapphire: '#527e9f|cloth', civic: '#3a3e47|cloth', charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', cream: '#c3b5a0|cloth', lime: '#b6d94b|gloss', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
+const EVCL_PAINT = { crimson: '#a8322c|rubber', copper: '#c4774a|metal', chrome: '#d5dbe2|metal', sapphire: '#527e9f|cloth', civic: '#3a3e47|cloth', charcoal: '#444851|rubber', black: '#2b2f36|rubber', sage: '#637b64|cloth', silver: '#9aadb4|metal', amber: '#c49c5a|gloss', slate: '#3d5573|rubber', slateDark: '#323d55|rubber', slateLight: '#5d7896|rubber', teal: '#55959a|gloss', khaki: '#ae9470|cloth', leather: '#6a5446|leather', ochre: '#ba8851|rubber', tealLight: '#92c1b8|gloss', khakiDark: '#735b43|cloth', sageDark: '#4c6150|cloth', sand: '#d8c3a0|cloth', silverPaint: '#aeb7b6|rubber', rust: '#b16f59|rubber', tan: '#ae9470|leather', ochrePaint: '#ba8851|rubber', khakiStrap: '#735b43|cloth', amberGlass: '#c49c5a|gloss', graphite: '#3b414b|cloth', olive: '#6b7349|cloth', oliveDark: '#545b39|cloth', rustCloth: '#a9644a|cloth', rustDeep: '#804d40|cloth', pileA: '#596273|cloth', pileB: '#3f485b|cloth', pileC: '#747e8d|cloth', cream: '#c3b5a0|cloth', lime: '#b6d94b|gloss', wrap: '#637b64|cloth', wrapDark: '#46584a|cloth' };
 
 /* ---- groups 9 and 10: colour blocking cut from the garment itself, so it bends with the cloth ---- */
 function evclSuit(k) {
@@ -376,6 +376,24 @@ function buildEvcl(k) {
       const M = new THREE.Matrix4().makeBasis(Xf, Y, Z).setPosition(c.addScaledVector(Z, r + lift * u)), put = g => { g.applyMatrix4(M); return g; };
       return { box: (p, depth, x = 0, y = 0, z = 0, bevel = .06, holes = []) => put(plate(p, depth, [x * u, y * u, z * u], 0, bevel, 0, holes)), dot: (x, y, z, r = .1) => put(rivet([x * u, y * u, z * u], r)) }; };
     return { bi, frame, centre, len }; };
+
+  if (String(id).startsWith('aa_')) { /* the upper arm uses the same frame as the forearm, from shoulder to elbow */
+    const arm = (bi) => { const e = V(J[bi].x, J[bi].y, J[bi].z), w = V(J[bi + 1].x, J[bi + 1].y, J[bi + 1].z), d = w.clone().sub(e).normalize();
+      const n0 = bi === 6 || bi === 10 ? V(bi === 6 ? 1 : -1, .25, .1) : V(0, 1, .75); n0.addScaledVector(d, -n0.dot(d)).normalize(); const m0 = d.clone().cross(n0).normalize(), ray = new THREE.Raycaster(), max = (bi === 6 || bi === 10 ? 2.6 : 2.6) * u;
+      const dirOf = th => n0.clone().multiplyScalar(Math.cos(th)).addScaledVector(m0, Math.sin(th));
+      /* rays are costly, so each arm is measured once on a grid and read between the points */
+      const seen = new Map(), cast = (i, j) => { const key = i * 1000 + j; let r = seen.get(key); if (r === undefined) { const c = e.clone().lerp(w, i / 40), dir = dirOf(j / 48 * 2 * Math.PI); ray.set(c.clone().addScaledVector(dir, 4 * u), dir.clone().negate()); const h = ray.intersectObject(skin[0], false)[0]; r = h ? Math.min(max, Math.max(.6 * u, 4 * u - h.distance)) : 1.3 * u; seen.set(key, r); } return r; };
+      const radius = (t, th) => { const x = t * 40, y = th / (2 * Math.PI) * 48, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, J0 = ((j % 48) + 48) % 48, J1 = (J0 + 1) % 48;
+        return (cast(i, J0) * (1 - a) + cast(i + 1, J0) * a) * (1 - b) + (cast(i, J1) * (1 - a) + cast(i + 1, J1) * a) * b; };
+      const at3 = (t, th, o = 0) => e.clone().lerp(w, t).addScaledVector(dirOf(th), radius(t, th) + o * u).toArray(), len = e.distanceTo(w), dt = x => x * u / len;
+      const band = (t, wide, o, th0 = 0, th1 = 2 * Math.PI, thick = .14) => { const na = 48, P = (s, q, k) => at3(t + dt(wide) * (q - .5), lerp(th0, th1, s), o + k * thick);
+        return [sheet(na, 2, (s, q) => P(s, q, 1)), sheet(na, 1, (s, q) => P(s, 0, q)), sheet(na, 1, (s, q) => P(s, 1, 1 - q)), sheet(2, 1, (s, q) => P(0, s, q)), sheet(2, 1, (s, q) => P(1, s, q))]; };
+      const frame = (t, th, lift) => { const Z = dirOf(th).normalize(), Y = d.clone().negate(), X = Y.clone().cross(Z).normalize(), M = new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(e.clone().lerp(w, t).addScaledVector(Z, radius(t, th) + lift * u)), put = g => { g.applyMatrix4(M); return g; };
+        return { box: (pts, depth, x = 0, y = 0, z = 0, bevel = .06, holes = []) => put(plate(pts, depth, [x * u, y * u, z * u], 0, bevel, 0, holes)), dot: (x, y, z, r = .1) => put(rivet([x * u, y * u, z * u], r)) }; };
+      const backTh = t => { let best = 0, z = 1e9; for (let i = 0; i < 48; i++) { const th = i / 48 * 2 * Math.PI, q = dirOf(th).z; if (q < z) { z = q; best = th; } } return best; };
+      return { bi, band, frame, at3, dt, backTh }; };
+    armArmor({ id, add, forearm: left => arm(left ? 7 : 11), upper: left => arm(left ? 6 : 10), sleeve, buckle, rivet, sheet, oct, u, lerp, V: (x, y, z) => new THREE.Vector3(x, y, z) });
+  }
 
   if (id === 'bracers') {
     for (const [left, n] of [[true, 'L'], [false, 'R']]) {
