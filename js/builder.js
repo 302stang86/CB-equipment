@@ -4746,7 +4746,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
       patch(.14, .21, -W * 1.06, W * 1.06, Y(.0062), 'SleevePocket', { ck: 'topColorB', fab: 'ripstop', double: true, sh: .84 });
       patch(.235, .335, -W * .72, W * .72, Y(.0060), 'SleeveVelcro', { ck: 'topColorB', fab: 'none', tex: false, double: true, sh: .62 });
       sleeveM.forEach(m => m.material.dispose()); }
-    if (S.gloves !== 'none' && !['impact', 'wraps'].includes(S.evcl)) {
+    if (S.gloves !== 'none' && !['impact', 'wraps', 'gauntlet'].includes(S.evcl)) {
       shape('GloveGrip' + suffix, 'gloveColor', hand, J[hand].clone().add(new THREE.Vector3(side * 0.019 * H, 0, 0.014 * H)), [0.051, 0.026, 0.010]);
       shape('GloveClosure' + suffix, 'kitPadColor', hand, J[hand].clone().add(new THREE.Vector3(-side * 0.010 * H, 0, 0.017 * H)), [0.027, 0.014, 0.008], true);
     }
