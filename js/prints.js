@@ -156,6 +156,7 @@ function printBox(parts, sources, name, from, dir, size, bone) {
 function applyPrint(k) {
   const { S, H, J, Y, parts, stripOn } = k, id = S.print, d = PRINT_ITEMS[id];
   if (!d) return;
+  if (d.kind === 'denim') return applyDenim(k, d, id);
   const u = H / 70, sex = J[13].x > 0 ? 1 : 1, key = id + ':' + [H.toFixed(3), J[13].x.toFixed(4), J[2].z.toFixed(4)].join(',');
   const isArm = b => b === 6 || b === 7 || b === 10 || b === 11;
   if (d.kind === 'shirt') {

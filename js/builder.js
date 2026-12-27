@@ -2610,6 +2610,7 @@ function buildClothMH(S, res) {
     clothRay.set(new THREE.Vector3(cx, y, cz), new THREE.Vector3(dx, 0, dz)); const hit = clothRay.intersectObjects(bareSkin, false)[0]; return [Math.min(hit ? hit.distance : Y(.05), wall, Y(.2)), !!hit && hit.distance < wall * .985]; };
   const crotchY = measured('crotch', () => { for (let y = J[13].y; y > J[14].y; y -= Y(.004)) if (legRay(1, y, -Math.PI / 2)[1]) return y; return J[13].y - Y(.06); });
   const hipC = J[0].z, hipRay = outerReach(clothRay, bareSkin, hipC);
+  const CUT = S.print && typeof DENIM_ITEMS !== 'undefined' && DENIM_ITEMS[S.print] ? DENIM_ITEMS[S.print].cut : null;
   const legCloth = pant ? (() => {
     // extra room at the thigh, then the width of the leg at knee and hem as a share of the thigh
     const W = { pants: [.006, .82, .74], lowjeans: [.004, .76, .64], jeans: [.005, .79, .69], bootcut: [.004, .74, .96], cargo: [.012, .94, .84], baggycargo: [.022, 1.12, 1.04], loosepants: [.016, 1.02, .96], workpants: [.010, .90, .84], tactical: [.008, .86, .70], paintball: [.016, 1.02, .78], joggers: [.011, .90, .70], turnoutpants: [.024, 1.10, 1.06], dresspants: [.006, .86, .80], futurepants: [.006, .82, .70], leggings: [0, 0, 0], capri: [.005, .84, .78], bermuda: [.008, 1.02, 1.02], shorts: [.010, 1.07, 1.07], cargoshorts: [.017, 1.16, 1.16], hot: [.003, .98, .98], athleticshorts: [.013, 1.15, 1.15], denimshorts: [.004, 1.02, 1.02] }[S.bottom] || [.008, .85, .75];
@@ -2627,7 +2628,9 @@ function buildClothMH(S, res) {
       let tb = body.map((r, j) => { const t = lerp(t0, t1, j / RN), width = Rth * (t < .5 || BL < .6 ? lerp(1, knee, cl01((t - tTh) / Math.max(.08, Math.min(.5, BL) - tTh))) : lerp(knee, hem, cl01((t - .5) / Math.max(.05, BL - .5))));
         const free = Y(.0024 + room * (1 - .45 * cl01(t))), over = boot && BL > .85 && !tuck ? Y((S.bottomBootFit === 'over' || ['turnoutpants', 'bootcut'].includes(S.bottom) ? .027 : .020) * sstepF(.66, .93, t)) : 0;
         floor.push(r.map(x => x + Math.max(Y(.0026), over)));
-        return r.map((x, i) => { const z = Math.abs(Math.cos(i / AN * TAU2)), full = width * lerp(1, deep, z); return Math.max(x + Math.max(free, over), tight || t < tTh * .6 ? 0 : full); }); });
+        return r.map((x, i) => { const z = Math.abs(Math.cos(i / AN * TAU2)); let full = width * lerp(1, deep, z);
+          if (CUT) { const cut = denimRadius(CUT, Math.max(0, t), i / AN * TAU2, s, legMid(s, J[13].y - t * legLenY)[0], H / 70); return Math.max(x + free, lerp(x + free, cut, sstepF(tC * .3, tTh + (CUT.pts[0][1] > 4.4 ? .24 : .08), t))); }
+          return Math.max(x + Math.max(free, over), tight || t < tTh * .6 ? 0 : full); }); });
       tb = evenTable(tb, tight ? 1 : 4, floor); if (!tight) tb = tb.map((r, j) => evenRing(r, 2).map((x, i) => Math.max(x, floor[j][i])));
       const u = j => lerp(t0, t1, j / RN) / BL;
       if (cuffed) tb = tb.map((r, j) => r.map((x, i) => lerp(x + (BL > .8 ? Y(.005) * Math.exp(-(((u(j) - .87) / .05) ** 2)) : 0), body[j][i] + Y(.0055), sstepF(.90, .95, u(j)))));
@@ -2646,9 +2649,13 @@ function buildClothMH(S, res) {
       for (let j = HN - 1; j >= 0; j--) hips[j] = hips[j].map((x, i) => Math.max(x, hips[j + 1][i] - step * .42));
       const low = hips.map(r => r.slice()); for (let p = 0; p < 2; p++) for (let j = 1; j < HN; j++) hips[j] = hips[j].map((x, i) => Math.max(low[j][i] - Y(.002), (hips[j - 1][i] + 2 * x + hips[j + 1][i]) / 4)); }
     const amount = 1.6 * foldOf(bottomFabric, tight ? .28 : { dresspants: .45, turnoutpants: 1.1, baggycargo: 1.3, loosepants: 1.25, joggers: 1.15 }[S.bottom] ?? 1, S.bottomFolds), slow = ['turnoutpants', 'workpants'].includes(S.bottom) || bottomFabric === 'leather' ? .72 : 1;
-    const folds = (s, a, t) => { if (!amount) return 0; const sn = Math.sin(a), cs = Math.cos(a), hemmy = BL > .9 ? sstepF(.74, .91, t / BL) * (1 - .75 * sstepF(.95, 1, t / BL)) * (cuffed ? .5 : 1) : 0, o = s * 3.1;
+    /* wide cuts also break into a few large creases, and a long hem gathers above the shoe */
+    const creases = (s, a, t) => !CUT ? 0 : H / 70 * (CUT.big * 1.5 * sstepF(tC, tC + .2, t) * (1 - .55 * sstepF(.9, 1, t)) * (ridge(Math.sin(a) * 1.25 + s * 5, t * 6.5 + Math.cos(a) * 1.7 * s, Math.cos(a) * 1.25) + .25)
+      + (CUT.gather || 0) * sstepF(.78, .9, t) * Math.sin(t * 95 + Math.sin(a * 2 + s) * 1.6));
+    const folds = (s, a, t) => { if (!amount) return creases(s, a, t); const sn = Math.sin(a), cs = Math.cos(a), hemmy = BL > .9 ? sstepF(.74, .91, t / BL) * (1 - .75 * sstepF(.95, 1, t / BL)) * (cuffed ? .5 : 1) : 0, o = s * 3.1;
       const across = ridge(sn * 1.1 + o, t * 30 * slow + sn * 1.6, cs * 1.1), slant = ridge(sn * 1.5 + o + 9, t * 17 * slow + cs * 1.3 * s + Math.abs(sn) * 1.5, cs * 1.5), down = ridge(sn * 2.3 + o + 4, t * 2.1, cs * 2.3);
       return Y(amount) * (across * (.0034 * Math.exp(-(((t - .5) / .075) ** 2)) * (.45 + .55 * cl01(.5 - cs * .5)) + .0042 * hemmy) + slant * (.0030 * Math.exp(-(((t - tC - .03) / .09) ** 2)) + .0013) + down * .0024 * sstepF(tC, .4, t)) * (BL > .7 || t < BL * .7 ? 1 : .6)
+        + creases(s, a, t)
         + (S.bottom === 'dresspants' ? Y(.0052) * sstepF(.08, .2, t) * (Math.exp(-((Math.atan2(sn, cs) / .15) ** 2)) + Math.exp(-((Math.atan2(-sn, -cs) / .15) ** 2))) : 0); };
     const at = (s, a, y, part) => tableAt(sides[s][part], a, ((J[13].y - y) / legLenY - t0) / (t1 - t0));
     const hipAt = (a, y) => tableAt(hips, a, (yTop - y) / (yTop - yLow));
@@ -4355,7 +4362,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
           const y=J[j].y-t*length, x=lerp(J[j].x,J[j+2].x,t), z=clothZ(x,y,true);
           if(z!==null)pts.push([x,y,z+Y(.0015)]);
         }
-        if(pts.length>2)addSkinned(tubeG(pts,Y(S.bottom==='dresspants'?.0009:.0013),false),'BottomPressedSeam',{kind:'cloth',ck:'bottomColor',sh:S.bottom==='dresspants'?.76:.88,tex:false});
+        if(pts.length>2)if(!String(S.print).startsWith('dn'))addSkinned(tubeG(pts,Y(S.bottom==='dresspants'?.0009:.0013),false),'BottomPressedSeam',{kind:'cloth',ck:'bottomColor',sh:S.bottom==='dresspants'?.76:.88,tex:false});
       }
     }
     pocketMat.dispose();
