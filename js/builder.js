@@ -1110,8 +1110,8 @@ function browTex() {
   const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return (_browTex = t);
 }
 const HOOD_ON = S => !!((S.hoodUp && ['hoodie', 'rainjacket'].includes(S.top) && !['army', 'fire', 'hardhat', 'police', 'cowboy', 'tophat'].includes(S.headgear) && S.mechHead !== 'helmet') || S.fireHood === 'on');
-const HAT_DROP = (hg, a) => { const c = Math.cos(a), t = Math.min(1, Math.max(0, (0.85 - c) / 0.7)), back = t * t * (3 - 2 * t); return hg === 'army' ? 0.034 * back + 0.010 * Math.max(0, -c) : hg === 'beanie' ? 0.024 * back : 0; };
-const HAT_LVL = { cap: 0.02, beanie: 0.015, hardhat: 0.02, fire: 0.02, army: 0.02, police: 0.02, cowboy: 0.02, tophat: 0.02, ninja: 0.012, bunny: 0.02, beret: 0.03, bandana: 0.026, bucket: 0.02 };
+const HAT_DROP = (hg, a) => { const c = Math.cos(a), t = Math.min(1, Math.max(0, (0.85 - c) / 0.7)), back = t * t * (3 - 2 * t); return hg === 'pf' ? 0.022 * back : hg === 'army' ? 0.034 * back + 0.010 * Math.max(0, -c) : hg === 'beanie' ? 0.024 * back : 0; };
+const HAT_LVL = { cap: 0.02, beanie: 0.015, hardhat: 0.02, fire: 0.02, army: 0.02, police: 0.02, cowboy: 0.02, tophat: 0.02, ninja: 0.012, bunny: 0.02, beret: 0.03, bandana: 0.026, bucket: 0.02, pf: 0.02 };
 const HAIR_STYLES = {
   none: null,
   caesar: { cap: 0.009, top: 1.5, locks: [{ n: 300, len: 0.038, zone: 'top', flow: 'fwd', w: 0.011 }] },
@@ -5163,6 +5163,7 @@ if(S.top==='turnout'&&autoPk){const cx=Y(.064),cy=Y(.713),pw=Y(.032),ph=Y(.058),
     }
     if((hg==='hardhat'||hg==='fire')&&S.headEarpro){const ears=[];for(const sign of [-1,1])ears.push(oval(sign*rx*1.12,cy-0.006*H,cz,0.012,0.022,0.019));detail('HelmetEarProtection',ears,{kind:'hard'});}
     if(S.headPatch&&hg!=='headphones'&&!['bunny','bunny_flop','cat'].includes(hg)){const q=surface(0,bandY+0.012*H,0.003*H);detail('HeadgearIDPatch',[block(...q,0.022,0.013,0.003)]);detail('HeadgearPatchMark',[block(q[0],q[1],q[2]+0.002*H,0.012,0.003,0.001)],{kind:'cloth',c:'#e4e0cf',ck:null});}
+    if (hg === 'pf' || hg === 'pfopen') buildHeadwear({ S, H, B, parts, rigid, overHair, cz, lvl: eyeYc + 0.02 * H, eyeYc });
     if (!gs.length) gs = null;
     if (gs) { const g = merge(gs); rigid(g, 'Headgear', { kind, ck: 'headColor', double: true }); }
     if (HAT_KIT[S.hatPaint]) paintedHat({ S, parts, H, hg, line, surface, detail, oval, block, bandY, crownY, lerp, lvl, hatRadius, cz });
