@@ -108,9 +108,9 @@ function buildHeadwear(k) {
   const button = (C, spec, r = .006) => { const p = C.pt(0, 1); ball([p[0], p[1] + .0015 * H, p[2]], r * H, spec, [1, .55, 1]); };
   const studs = (C, n, f, r, spec, a0 = -Math.PI, a1 = Math.PI) => { for (let i = 0; i < n; i++) { const a = lerp(a0, a1, (i + .5) / n); ball(C.pt(a, f, .0022 * H), r * H, spec, [1, 1, 1], 8); } };
   const nrm = (C, a, f) => { const p = V3(...C.pt(a, f)), da = V3(...C.pt(a + .04, f)).sub(p), df = V3(...C.pt(a, f + .04)).sub(p), n = da.cross(df).normalize(); if (n.x * Math.sin(a) + n.z * Math.cos(a) < 0) n.negate(); return n.toArray(); };
-  const chinCord = (C, spec, r) => { const jaw = eyeYc - .074 * H, pts = [];
+  const chinCord = (C, spec, r, bead) => { const jaw = eyeYc - .074 * H, pts = [];
     for (let i = 0; i <= 24; i++) { const s = i / 24 * 2 - 1, a = s * 1.45, q = 1 - Math.abs(s), y = lerp(C.yb(1.45), jaw, sm(q * 1.15)); pts.push(PT(a, Math.max(head(a, Math.max(y, lo)), head(a, Math.max(y + .018 * H, lo)) * .97) + .004 * H + .004 * H * q, y)); }
-    tube(pts, r * H, spec); const m = pts[12]; ball([m[0], m[1] - .008 * H, m[2] + .001 * H], .005 * H, solid('#a8864c', 'metal'), [1, 1.4, 1]);
+    tube(pts, r * H, spec); const m = pts[12]; ball([m[0], m[1] - .008 * H, m[2] + .001 * H], .005 * H, bead || solid('#a8864c', 'metal'), [1, 1.4, 1]);
     for (const sx of [-1, 1]) tube([[m[0], m[1] - .012 * H, m[2]], [m[0] + sx * .006 * H, m[1] - .032 * H, m[2] + .004 * H]], r * .8 * H, spec); };
   /* the cap's rear opening and its strap */
   const rearHole = (u, v) => !(Math.abs(Math.abs(U(u)) - Math.PI) < .42 * Math.sqrt(Math.max(0, 1 - (v / .3) ** 2)) && v < .3);
@@ -119,6 +119,15 @@ function buildHeadwear(k) {
   const billStitch = (P, col) => { for (const t of [.5, .68, .86]) P.row(t, col); };
   const curved = { arc: .98, w: () => .052, y: (a, t) => -t * (.001 + .012 * Math.sin(a) ** 2) - t * t * .003 + t * .003, pow: .5 };
 
+  /* shared by the faction caps */
+  const crestAt = (C, f) => { const n = nrm(C, 0, f), q = C.pt(0, f, .002 * H); return (pts, spec, lift = 0) => plate(q.map((v, i) => v + n[i] * lift * H), n, pts, .0022 * H, spec); };
+  const facOrbit = (C, f) => { const put = crestAt(C, f), s = .0165 * H, S = solid('#d2d2ca', 'cloth'), D = Math.PI / 180, k = p => p.map(([x, y]) => [x * s, y * s]);
+    for (const [a, b] of [[108, 192], [228, 312], [-12, 72]]) { const o = [], n = []; for (let i = 0; i <= 10; i++) { const g = (a + (b - a) * i / 10) * D; o.push([Math.cos(g) * 1.08, Math.sin(g) * 1.08]); n.unshift([Math.cos(g) * .92, Math.sin(g) * .92]); } put(k([...o, ...n]), S); }
+    for (const a of [90, 210, 330]) put(k(ngon(16, .21).map(([x, y]) => [x + Math.cos(a * D), y + Math.sin(a * D)])), S); put(k(Array.from({ length: 8 }, (_, i) => { const g = i * Math.PI / 4 + Math.PI / 2, r = i % 2 ? .16 : .76; return [Math.cos(g) * r, Math.sin(g) * r]; })), S); };
+  const facShield = (C, f) => { const put = crestAt(C, f), s = .0165 * H, k = (p, q) => p.map(([x, y]) => [x * s * q, y * s * q]), sh = [[-.78, .92], [0, 1.08], [.78, .92], [.82, .1], [.62, -.45], [0, -1.08], [-.62, -.45], [-.82, .1]].reverse(); put(k(sh, 1.08), solid('#ded6c4', 'cloth')); put(k(sh, .9), solid('#2f3d50', 'cloth'), .0008);
+    put(k(Array.from({ length: 10 }, (_, i) => { const g = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .25 : .6; return [Math.cos(g) * r, Math.sin(g) * r]; }), 1), solid('#d3a852', 'cloth'), .0016); };
+  function facCap(hex, bill, st, crest) { const C = crown({ drop: .022, top: .012 }, painted('crown', 1024, 320, 'canvas_navy', hex, P => { sixPanel(P, 6, .5, st); for (const u of [.083, .25, .417, .583, .75, .917]) { P.x.fillStyle = 'rgba(15,16,20,.75)'; P.x.beginPath(); P.x.arc(P.X(u), P.Y(.62), 7, 0, 7); P.x.fill(); } }), rearHole, 72);
+    brim(C, curved, painted('bill', 1024, 128, 'canvas_navy', bill, P => billStitch(P, st))); button(C, solid(hex, 'cloth')); rearStrap(C, solid(bill, 'cloth')); crest(C, .36); }
   const wavy = (n, amp, ph = 0) => (a, t) => t * t * amp * Math.sin(a * n + ph);
   const G = {
     hw01() { const rust = painted('crown', 1024, 320, 'canvas_rust', '#a45a41', P => { sixPanel(P, 6, .5);
@@ -155,6 +164,13 @@ function buildHeadwear(k) {
       const e = C.pt(Math.PI, .985), c = [0, e[1] - .002 * H, e[2] - .012 * H], g = new THREE.SphereGeometry(.023 * H, 48, 36), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), w = v.clone().normalize(), s = 1 + .07 * Math.sin(w.x * 17 + w.y * 11) * Math.sin(w.y * 13 - w.z * 19) + .045 * Math.sin(w.x * 31 - w.z * 29) * Math.sin(w.y * 27 + w.x * 23); p.setXYZ(i, v.x * s + c[0], v.y * s + c[1], v.z * s + c[2]); }
       add(g, solid('#e3d4ba', 'cloth')); },
+    /* faction caps: plain canvas with a stitched-on crest */
+    accap() { facCap('#263145', '#222c3e', 'rgba(200,205,215,.45)', facOrbit); },
+    amcap() { facCap('#a99a80', '#9b8c71', 'rgba(120,102,72,.7)', facShield); },
+    /* open-face patrol helmet: hard shell, rolled rim, short peak, chin strap */
+    achelm() { const shell = painted('crown', 1024, 320, 'canvas_navy', '#3a3d43', P => { P.shade(0, .2, 'rgba(8,8,12,.35)', 'rgba(8,8,12,0)'); P.row(.16, 'rgba(20,21,24,.7)'); P.dots(70, 0, 1, ['#62666c', '#33363b'], 3, 12, 5, .3); });
+      const C = crown({ drop: .034, top: .030, loose: .0135, band: a => .006 * Math.cos(a * 2) - .012 * Math.exp(-(((Math.abs(a) - 1.55) / .5) ** 2)) }, shell); band(C, 0, .06, solid('#2b2d31', 'rubber'), .003); tube(Array.from({ length: 73 }, (_, i) => C.pt(U(i / 72), 0, .0025 * H)), .0042 * H, solid('#2b2d31', 'rubber'));
+      brim(C, { arc: .95, pow: .5, w: () => .022, y: (a, t) => -t * .007 }, solid('#33363b', 'rubber')); for (const a of [-1.25, 1.25]) for (const f of [.16, .3]) ball(C.pt(a, f, .001 * H), .0036 * H, solid('#8d9094', 'metal'), [1, 1, 1], 10); chinCord(C, solid('#26272b', 'cloth'), .0032, solid('#26272b', 'cloth')); band(C, .13, .19, solid('#3a3d42', 'rubber'), .0032, 1.0, 2 * Math.PI - 1.0); facOrbit(C, .42); },
     /* Redline Cartel cap: charcoal canvas, brown bill, two red slashes in a broken ring */
     rlcap() { const C = crown({ drop: .022, top: .012 }, painted('crown', 1024, 320, 'canvas_navy', '#38383a', P => { sixPanel(P, 6, .5); for (const u of [.083, .25, .417, .583, .75, .917]) { P.x.fillStyle = '#17181a'; P.x.beginPath(); P.x.arc(P.X(u), P.Y(.62), 7, 0, 7); P.x.fill(); }
           const x = P.X(.5), y = P.Y(.34), g = P.x; g.lineWidth = 6; g.strokeStyle = '#cdbb98'; for (const [a, b] of [[-2.9, -1.2], [.25, 1.9]]) { g.beginPath(); g.arc(x, y, 34, a, b); g.stroke(); } g.fillStyle = '#b8412f'; for (const [dx, dy, l] of [[-3, -7, 40], [7, 10, 29]]) { g.save(); g.translate(x + dx, y + dy); g.rotate(-.78); g.beginPath(); g.moveTo(-l, 3); g.lineTo(-l * .5, -7); g.lineTo(l * .6, -7); g.lineTo(l, -2); g.lineTo(l * .4, 7); g.lineTo(-l * .6, 6); g.closePath(); g.fill(); g.restore(); }

@@ -16,7 +16,9 @@ function paintPalette(name) {
   if (PAINT_PALETTE[name]) return PAINT_PALETTE[name];
   const [hex, kind] = name.split('|'), n = parseInt(hex.slice(1), 16), rgb = [n >> 16, n >> 8 & 255, n & 255];
   const mix = (to, k) => '#' + rgb.map((v, i) => Math.round(v + (to[i] - v) * k).toString(16).padStart(2, '0')).join('');
-  return { m: hex, d: mix([22, 26, 52], .38), l: mix([255, 236, 196], .34), rough: { cloth: .93, suede: .9, leather: .62, gloss: .24, rubber: .72, metal: .36 }[kind] || .7, metal: kind === 'metal' ? .55 : 0, kind };
+  /* duty (cloth) and hard (polymer): quiet brushwork for uniforms, so dark gear never reads as camouflage */
+  const calm = kind === 'duty' || kind === 'hard';
+  return { m: hex, d: mix([22, 26, 52], calm ? .17 : .38), l: mix([255, 236, 196], calm ? .10 : .34), rough: { cloth: .93, suede: .9, leather: .62, gloss: .24, rubber: .72, metal: .36, duty: .92, hard: .6 }[kind] || .7, metal: kind === 'metal' ? .55 : 0, kind };
 }
 function paintedMat(name) {
   if (name.startsWith('print:')) return printMat(name.slice(6));
@@ -33,7 +35,7 @@ function paintedMat(name) {
   };
   for (let i = 0; i < 170; i++) dab(rnd() < .5 ? p.d : p.l, .10 + rnd() * .16, 50 + rnd() * 90, 18 + rnd() * 40, -.6 + rnd() * .5, rnd() * N, rnd() * N);
   for (let i = 0; i < 420; i++) dab(rnd() < .55 ? p.d : p.l, .12 + rnd() * .2, 12 + rnd() * 30, 3 + rnd() * 7, -.5 + rnd() * .4, rnd() * N, rnd() * N);
-  if (name === 'sage' || name === 'lace' || p.kind === 'cloth') { c.globalAlpha = .09; for (let k = 0; k < N; k += 8) { c.fillStyle = p.d; c.fillRect(k, 0, 2, N); c.fillStyle = p.l; c.fillRect(0, k, N, 2); } c.globalAlpha = 1; }
+  if (name === 'sage' || name === 'lace' || p.kind === 'cloth' || p.kind === 'duty') { c.globalAlpha = .09; for (let k = 0; k < N; k += 8) { c.fillStyle = p.d; c.fillRect(k, 0, 2, N); c.fillStyle = p.l; c.fillRect(0, k, N, 2); } c.globalAlpha = 1; }
   if (name === 'charcoal' || name === 'tan' || p.kind === 'leather' || p.kind === 'gloss') for (let i = 0; i < 70; i++) dab(p.l, .22, 14 + rnd() * 34, 1.6, rnd() * 3, rnd() * N, rnd() * N);
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
   const m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: p.rough, metalness: p.metal || 0, skinning: true, side: THREE.DoubleSide });
@@ -51,6 +53,9 @@ const PAINT_SHAPE = {
   colony_issue_rubber_work_boots:  { st: .028, shaft: .15, main: '#3f4a36|rubber', sole: 'rubber', lugs: 1, stripe: 'ochre', topBand: 'ochre' },
   waterproof_insulated_hiking_boots: { st: .027, shaft: .085, main: '#3f4c5c|cloth', sole: 'rubber', lugs: 1, laces: 'tan', loop: 1, stripe: 'cream', toeCap: 'tan', heelCap: 'tan' },
   knee_high_reinforced_riding_boots: { st: .020, main: '#3b261a|leather', sole: 'charcoal', stripe: 'tan', straps: [.96, .58], heelCap: 'tan' },
+  black_patrol_boots: { st: .029, shaft: .135, main: '#2b2c30|leather', sole: 'rubber', lugs: 1, laces: '#17181a|cloth', loop: 1, stripe: '#1b1c1f|cloth', toeCap: '#232427|leather', heelCap: '#232427|leather' },
+  brown_field_boots: { st: .031, shaft: .125, main: '#5c5041|leather', sole: 'rubber', lugs: 1, laces: '#2f2a24|cloth', loop: 1, stripe: '#3f372d|cloth', toeCap: '#4c4236|leather', heelCap: '#4c4236|leather' },
+  black_duty_shoes: { st: .016, shaft: .010, main: '#232428|leather', sole: 'charcoal', laces: '#141518|cloth', stripe: '#17181b|cloth', toeCap: '#1e1f23|leather' },
   redline_steel_toe_boots: { st: .031, shaft: .095, main: '#463930|leather', sole: 'rubber', lugs: 1, laces: 'charcoal', stripe: 'charcoal', toeCap: 'steel', straps: [.92], loop: 1 },
   steel_toe_industrial_mining_boots: { st: .031, shaft: .095, main: '#7a5432|leather', sole: 'rubber', lugs: 1, laces: 'charcoal', stripe: 'ochre', toeCap: 'steel', straps: [.92], loop: 1 },
   suede_desert_chukka_boots:  { base: 'boots', st: .022, shaft: .056, main: '#a8865c|suede', sole: 'cream', laces: 'tan', holes: 2, stripe: 'tan', loop: 1 },
