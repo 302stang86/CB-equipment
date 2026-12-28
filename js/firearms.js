@@ -20,13 +20,16 @@ const Firearm = (() => {
 
   /* parts are collected by surface: metal, furniture (grips and stocks), glass */
   const builder = () => {
-    const out = [];
-    const add = (geo, tag) => { const g = geo.index ? geo.toNonIndexed() : geo; out.push({ pos: g.attributes.position.array, tag }); geo.dispose(); };
+    const out = []; let node = 'Body';                      // node: which moving part a piece belongs to (Body, Slide, Mag ...)
+    const on = n => { node = n; };
+    const add = (geo, tag) => { const g = geo.index ? geo.toNonIndexed() : geo; out.push({ pos: g.attributes.position.array, tag, node }); geo.dispose(); };
     /* side outline [z, y] pushed sideways to a width, with rounded edges */
     const plate = (tag, pts, width, o = {}) => {
       const bevel = Math.min(o.bevel ?? 0.002, width * 0.45), path = list => { const p = new THREE.Shape(); list.forEach(([z, y], i) => i ? p.lineTo(z, y) : p.moveTo(z, y)); p.closePath(); return p; };
       const shape = path(pts);
-      for (const hole of o.holes || []) shape.holes.push(path(hole));
+      // an opening has to run the other way round from the outline, or its inside walls face backwards
+      const turn = list => list.reduce((sum, [x, y], i) => { const [u, v] = list[(i + 1) % list.length]; return sum + x * v - u * y; }, 0) > 0;
+      for (const hole of o.holes || []) shape.holes.push(path(turn(hole) === turn(pts) ? hole.slice().reverse() : hole));
       const g = new THREE.ExtrudeGeometry(shape, { depth: width - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelOffset: -bevel * 0.8, bevelSegments: o.round || 1, curveSegments: 6 });
       g.translate(0, 0, -width / 2 + bevel);
       g.applyMatrix4(new THREE.Matrix4().set(0, 0, -1, o.x || 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1));
@@ -49,10 +52,76 @@ const Firearm = (() => {
     const trigger = (z, y) => plate('metal', [[z - 0.002, y], [z + 0.005, y], [z + 0.0025, y - 0.010], [z + 0.0055, y - 0.020], [z + 0.002, y - 0.0205], [z - 0.0015, y - 0.010]], 0.006, { bevel: 0.001 });
     const bore = (r, y, z) => { const g = new THREE.CircleGeometry(r, 16); g.translate(0, y, z); add(g, 'hole'); };
     const screws = list => list.forEach(([x, y, z]) => { across('steel', 0.0026, 0.0016, x, y, z, 10); });
-    return { out, plate, rod, ring, box, ball, upright, across, rail, grip, guard, trigger, bore, screws };
+    return { out, on, add, plate, rod, ring, box, ball, upright, across, rail, grip, guard, trigger, bore, screws };
   };
 
+  /* turns points read off an approved side-view sheet (x right, y down, muzzle to the left) into [z, y] metres */
+  const sheet = (x0, y0, size) => list => list.map(([x, y]) => [(x0 - x) * size, (y0 - y) * size]);
+
   const MODELS = {
+    /* approved style sheets, Batch 1 (2026-12-28): forge_sidearm, new_pulse_pistol, weapon_knife */
+    handgun(b) {
+      const k = 0.0002385, P = sheet(1290, 384, k), at = (x, y) => P([[x, y]])[0];
+      b.on('Slide');
+      b.plate('metal', P([[538, 132], [566, 105], [1355, 105], [1383, 131], [1383, 180], [1366, 200], [1212, 200], [1184, 217], [800, 217], [768, 245], [566, 245], [538, 219]]), 0.0320, { bevel: 0.0048, round: 2 });
+      { const [z, y] = at(538, 160); b.ring('steel', 0.0082, 0.0056, z - 0.006, z + 0.0022, 0, y, 28); b.bore(0.0058, y, z + 0.0006); }
+      b.plate('dark', P([[1166, 107], [1172, 92], [1338, 92], [1350, 107]]), 0.0200, { bevel: 0.0016 });                       // rear sight with its notch
+      for (const s of [-1, 1]) b.plate('dark', P([[1306, 94], [1306, 76], [1334, 76], [1342, 94]]), 0.0055, { x: s * 0.0062, bevel: 0.0009 });
+      b.plate('dark', P([[590, 107], [596, 78], [618, 78], [640, 107]]), 0.0042, { bevel: 0.0008 });
+      b.plate('steel', P([[890, 128], [1030, 128], [1030, 176], [890, 176]]), 0.0016, { x: -0.0158, bevel: 0.0006 });
+      for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.plate('dark', P([[1236 + i * 24, 120], [1246 + i * 24, 120], [1240 + i * 24, 186], [1230 + i * 24, 186]]), 0.0012, { x: s * 0.0159, bevel: 0 });
+      b.on('Body');
+      b.plate('poly', P([[566, 212], [566, 306], [592, 332], [905, 332], [938, 350], [964, 384], [990, 398], [1086, 398], [1132, 391], [1160, 408], [1196, 534], [1226, 552], [1364, 545], [1408, 488], [1404, 468], [1336, 304], [1329, 280], [1370, 226], [1370, 190], [1214, 190]]), 0.0282, { bevel: 0.0042, round: 2, holes: [P([[992, 281], [970, 303], [970, 354], [992, 376], [1095, 376], [1117, 354], [1117, 303], [1095, 281]])] });
+      for (const s of [-1, 1]) {
+        b.plate('furn', P([[1198, 262], [1268, 250], [1292, 260], [1302, 312], [1384, 480], [1364, 512], [1262, 521], [1243, 506], [1176, 322], [1176, 286]]), 0.0086, { x: s * 0.0166, bevel: 0.0030, round: 2 });
+        for (const [x, y] of [[1262, 293], [1338, 474]]) { const [z, h] = at(x, y); b.across('steel', 0.0040, 0.0022, s * 0.0212, h, z, 18); b.box('dark', 0.0010, 0.0010, 0.0066, s * 0.0222, h, z, 0.5); }
+      }
+      b.plate('steel', P([[1048, 276], [1098, 276], [1093, 318], [1078, 352], [1056, 368], [1050, 361], [1068, 334], [1071, 304]]), 0.0080, { bevel: 0.0007 });
+      b.across('steel', 0.0028, 0.0300, 0, ...(([z, y]) => [y, z])(at(1130, 252)), 14);
+      b.on('Mag');
+      b.plate('metal', P([[1212, 300], [1290, 300], [1372, 520], [1236, 535]]), 0.0190, { bevel: 0.0015 });
+      b.plate('dark', P([[1212, 543], [1366, 535], [1380, 556], [1366, 568], [1224, 574]]), 0.0262, { bevel: 0.0028, round: 2 });
+    },
+
+    pulse(b) {
+      const k = 0.0002304, P = sheet(1275, 360, k), at = (x, y) => P([[x, y]])[0];
+      b.plate('slate', P([[592, 236], [592, 112], [655, 97], [1010, 95], [1046, 81], [1214, 81], [1240, 100], [1338, 150], [1345, 192], [1200, 172], [1112, 238], [942, 242], [872, 327], [738, 327], [672, 236]]), 0.0300, { bevel: 0.0036, round: 2 });
+      b.plate('slate', P([[668, 104], [1008, 98], [1044, 82], [1212, 82], [1176, 104], [1100, 130], [700, 118]]), 0.0225, { bevel: 0.0040, round: 2 });
+      for (const s of [-1, 1]) b.plate('ivory', P([[486, 150], [496, 128], [524, 108], [664, 96], [610, 124], [596, 134], [682, 117], [850, 117], [915, 143], [1086, 143], [1172, 92], [1298, 92], [1350, 164], [1338, 180], [1196, 155], [1106, 212], [962, 222], [880, 273], [760, 273], [806, 232], [766, 194], [500, 194]]), 0.0088, { x: s * 0.0144, bevel: 0.0028, round: 2 });
+      b.plate('ivory', P([[486, 150], [497, 128], [524, 108], [560, 104], [566, 192], [502, 192]]), 0.0300, { bevel: 0.0034, round: 2 });
+      b.plate('ivory', P([[1186, 95], [1296, 95], [1346, 164], [1334, 176], [1210, 152]]), 0.0300, { bevel: 0.0036, round: 2 });
+      b.plate('ivory', P([[496, 246], [640, 239], [672, 250], [738, 330], [706, 335], [655, 318], [546, 300], [498, 270]]), 0.0352, { bevel: 0.0044, round: 2 });
+      { const [z0, y] = at(471, 207), w = 0.0150, h = 0.0122, sh = (a, c, q) => { const p = new THREE.Shape(); p.moveTo(-a + q, -c); p.lineTo(a - q, -c); p.lineTo(a, -c + q); p.lineTo(a, c - q); p.lineTo(a - q, c); p.lineTo(-a + q, c); p.lineTo(-a, c - q); p.lineTo(-a, -c + q); p.closePath(); return p; };
+        const s = sh(w, h, 0.0030); s.holes.push(sh(w - 0.0048, h - 0.0044, 0.0018)); const g = new THREE.ExtrudeGeometry(s, { depth: 0.0070, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0010, bevelSegments: 1 }); g.translate(0, y, z0 - 0.0082); b.add(g, 'steel');
+        b.box('hole', 0.0200, 0.0154, 0.0010, 0, y, z0 - 0.0085); b.box('hole', 0.0310, 0.0098, 0.0180, 0, at(0, 216)[1], at(552, 0)[0]); }
+      b.plate('ivory', P([[866, 327], [940, 236], [994, 236], [946, 292], [966, 345], [1110, 346], [1162, 366], [1206, 420], [1216, 456], [1200, 464], [1148, 394], [1108, 377], [944, 377]]), 0.0150, { bevel: 0.0032, round: 2 });
+      b.plate('steel', P([[1063, 232], [1113, 232], [1110, 276], [1095, 310], [1054, 335], [1047, 328], [1074, 300], [1080, 266]]), 0.0076, { bevel: 0.0007 });
+      b.plate('rubber', P([[1110, 246], [1202, 172], [1345, 190], [1328, 226], [1364, 285], [1408, 350], [1428, 408], [1420, 446], [1272, 512], [1250, 512], [1206, 480], [1213, 440], [1196, 400], [1152, 350], [1157, 312], [1136, 272]]), 0.0318, { bevel: 0.0085, round: 3 });
+      b.plate('steel', P([[1298, 92], [1322, 91], [1368, 154], [1364, 168], [1346, 164], [1300, 106]]), 0.0165, { bevel: 0.0022, round: 2 });
+      const cap = (x0, y0, x1, y1, r) => { const a = Math.atan2(y1 - y0, x1 - x0), l = []; for (let i = 0; i <= 8; i++) { const t = a + Math.PI / 2 + i * Math.PI / 8; l.push([x0 + Math.cos(t) * r, y0 + Math.sin(t) * r]); } for (let i = 0; i <= 8; i++) { const t = a - Math.PI / 2 + i * Math.PI / 8; l.push([x1 + Math.cos(t) * r, y1 + Math.sin(t) * r]); } return P(l); };
+      for (const s of [-1, 1]) {
+        for (const [x, y] of [[1190, 128], [1085, 173]]) { const [z, h] = at(x, y); b.across('steel', 0.0038, 0.0024, s * 0.0194, h, z, 18); b.across('steel', 0.0022, 0.0012, s * 0.0210, h, z, 14); }
+        b.plate('steel', cap(1307, 314, 1338, 386, 27), 0.0050, { x: s * 0.0152, bevel: 0.0014, round: 2 }); b.plate('hole', cap(1308, 316, 1337, 384, 18), 0.0010, { x: s * 0.0178, bevel: 0 }); b.plate('glow', cap(1308, 316, 1337, 384, 15), 0.0030, { x: s * 0.0174, bevel: 0.0008, round: 2 });
+      }
+      b.on('Mag');
+      b.plate('steel', P([[1250, 514], [1290, 471], [1394, 452], [1410, 430], [1437, 430], [1433, 494], [1416, 507], [1270, 522]]), 0.0336, { bevel: 0.0034, round: 2 });
+      b.plate('metal', P([[1215, 300], [1300, 270], [1392, 450], [1280, 490]]), 0.0180, { bevel: 0.0015 }); b.plate('glow', P([[1240, 330], [1300, 306], [1352, 420], [1286, 446]]), 0.0186, { bevel: 0.0008 });
+      for (const s of [-1, 1]) { const [z, h] = at(1315, 488); b.across('steel', 0.0030, 0.0016, s * 0.0172, h, z, 14); }
+    },
+
+    knife(b) {      // tip along +Z, cutting edge down
+      const k = 0.0001709, P = sheet(1550, 268, k);
+      b.plate('blade', P([[126, 266], [380, 174], [1176, 172], [1176, 362], [1112, 362], [1076, 352], [490, 357], [350, 350], [215, 318]]), 0.0092, { bevel: 0.0012 });
+      const wedge = (tag, inner, outer, t0, t1) => { const I = P(inner), O = P(outer), v = []; for (let i = 0; i < I.length - 1; i++) for (const s of [-1, 1]) { const q = [[s * t0, I[i]], [s * t1, O[i]], [s * t1, O[i + 1]], [s * t0, I[i + 1]]].map(([x, p]) => [x, p[1], p[0]]), n = (a, c, d) => { const u = c.map((e, j) => e - a[j]), w = d.map((e, j) => e - a[j]); return u[1] * w[2] - u[2] * w[1]; }; const f = n(q[0], q[1], q[2]) * s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; f.forEach(j => v.push(...q[j])); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); b.add(g, tag); };
+      wedge('edge', [[126, 266], [215, 318], [350, 350], [490, 357], [1076, 352], [1112, 362]], [[72, 257], [190, 325], [330, 372], [480, 390], [1070, 385], [1112, 367]], 0.0045, 0.0003);
+      wedge('edge', [[126, 266], [380, 177]], [[72, 257], [370, 168]], 0.0045, 0.0012);
+      b.plate('blade', P([[1118, 166], [1178, 166], [1178, 370], [1118, 370]]), 0.0112, { bevel: 0.0014 });
+      b.plate('bronze', P([[1172, 104], [1190, 84], [1224, 84], [1241, 102], [1241, 420], [1224, 438], [1188, 438], [1174, 420]]), 0.0350, { bevel: 0.0042, round: 2 });
+      const band = (z0, z1, r0, r1, lean) => { const g = new THREE.CylinderGeometry(r1, r0, z1 - z0, 30, 1); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { p.setZ(i, p.getZ(i) + p.getY(i) * lean); p.setX(i, p.getX(i) * 0.77); } b.add(g, 'wrap'); };
+      band(-0.0480, 0.0530, 0.0158, 0.0154, 0); band(-0.0522, -0.0470, 0.0138, 0.0166, 0);
+      for (let i = 0; i < 7; i++) band(-0.0465 + i * 0.0136, -0.0465 + i * 0.0136 + 0.0158, 0.0176 - (i > 4 ? 0.0006 : 0), 0.0163, i % 3 === 1 ? 0.42 : 0.26);
+    },
+
     pistol(b) {
       // slide
       b.plate('metal', [[-0.044, 0.044], [-0.046, 0.066], [-0.040, 0.0705], [0.138, 0.0705], [0.146, 0.065], [0.146, 0.044]], 0.0265, { bevel: 0.0035, round: 2 });
@@ -120,9 +189,11 @@ const Firearm = (() => {
       b.rod('metal', 0.0130, 0.0130, 0.180, 0.540, 0, tube, 20); b.rod('metal', 0.0142, 0.0125, 0.540, 0.556, 0, tube, 18); b.plate('metal', [[0.496, 0.052], [0.514, 0.052], [0.514, 0.106], [0.496, 0.106]], 0.029, { bevel: 0.006, round: 2 });
       b.plate('dark', [[0.578, 0.1045], [0.592, 0.1045], [0.590, 0.114], [0.586, 0.114]], 0.003, { bevel: 0.0005 }); b.rail('dark', 0.000, 0.150, 0.1125); b.plate('dark', [[0.010, 0.118], [0.030, 0.118], [0.030, 0.124], [0.010, 0.135]], 0.020, { bevel: 0.0015, holes: [] });
       // ribbed pump
+      b.on('Pump');
       b.rod('furn', 0.0215, 0.0225, 0.246, 0.262, 0, tube - 0.001, 20); b.rod('furn', 0.0225, 0.0225, 0.262, 0.408, 0, tube - 0.001, 20); b.rod('furn', 0.0225, 0.0185, 0.408, 0.424, 0, tube - 0.001, 20);
       for (let i = 0; i < 10; i++) b.ring('furn', 0.0243, 0.018, 0.270 + i * 0.0135, 0.2765 + i * 0.0135, 0, tube - 0.001, 20);
       for (const s of [-1, 1]) b.box('steel', 0.0022, 0.008, 0.070, s * 0.0135, tube + 0.002, 0.216);
+      b.on('Shell'); b.upright('shell', 0.0098, 0.046, 0, 0.010, 0, 18); b.upright('brass', 0.0102, 0.014, 0, -0.018, 0, 18); b.upright('brass', 0.0112, 0.0022, 0, -0.026, 0, 18); b.on('Body');
       // spare shells on the left side of the receiver
       b.plate('dark', [[0.036, 0.048], [0.166, 0.048], [0.166, 0.104], [0.036, 0.104]], 0.003, { x: 0.0165, bevel: 0.001 });
       for (let i = 0; i < 5; i++) { const z = 0.050 + i * 0.0255; b.upright('shell', 0.0098, 0.046, 0.0265, 0.083, z, 14); b.upright('brass', 0.0102, 0.014, 0.0265, 0.053, z, 14); b.upright('brass', 0.0112, 0.0022, 0.0265, 0.0455, z, 14); } b.box('dark', 0.0035, 0.012, 0.130, 0.0372, 0.078, 0.101);
@@ -163,13 +234,14 @@ const Firearm = (() => {
     cache.set(type, groups); return groups;
   };
 
-  const TAGS = { metal: '#24262a', steel: '#6d7278', dark: '#141518', poly: '#1c1d20', rubber: '#121315', hole: '#050506', shell: '#8d2018', brass: '#b08a3c', white: '#d8ddd6', glass: '#1c3550' };
+  const TAGS = { slate: '#466b91', ivory: '#d8c3a0', wrap: '#33363b', glow: '#60b8dc', blade: '#3b4048', edge: '#aeb0ae', bronze: '#96683a', metal: '#24262a', steel: '#6d7278', dark: '#141518', poly: '#1c1d20', rubber: '#121315', hole: '#050506', shell: '#8d2018', brass: '#b08a3c', white: '#d8ddd6', glass: '#1c3550' };
   const SURFACE = { metal: { roughness: 0.44, metalness: 0.62 }, furn: { roughness: 0.74, metalness: 0.02 }, glass: { roughness: 0.08, metalness: 0.55 } };
 
   /* a separate object, so a game can hide it, swap it or drop it */
   const object = (type, finish = 'black', label = FIREARMS[type].name) => {
     const group = new THREE.Group(); group.name = 'Weapon_' + label.replace(/[^\w]+/g, '_');
-    for (const [surface, list] of Object.entries(geometry(type))) {
+    for (const [surface, all] of Object.entries(geometry(type))) {
+      const list = all.filter(p => p.node !== 'Shell');      // the loose shell is only for the game's reloading
       if (!list.length) continue;
       let n = 0; list.forEach(p => n += p.pos.length);
       const pos = new Float32Array(n), nor = new Float32Array(n), col = new Float32Array(n); let o = 0;
@@ -184,7 +256,7 @@ const Firearm = (() => {
     return group;
   };
   /* points of the outside of a model, used to rest it against clothing */
-  const outline = type => { const out = []; for (const list of Object.values(geometry(type))) for (const p of list) for (let i = 0; i < p.pos.length; i += 9) out.push([p.pos[i], p.pos[i + 1], p.pos[i + 2]]); return out; };
+  const outline = type => { const out = []; for (const list of Object.values(geometry(type))) for (const p of list) if (p.node !== 'Shell') for (let i = 0; i < p.pos.length; i += 9) out.push([p.pos[i], p.pos[i + 1], p.pos[i + 2]]); return out; };
   return { object, outline, parts: geometry, tags: TAGS, surface: SURFACE };   // parts: every separate piece, so moving parts can be exported on their own
 })();
 
