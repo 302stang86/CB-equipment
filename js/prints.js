@@ -206,7 +206,7 @@ function applyPrint(k) {
     const clampU = (x, a, b) => Math.max(a, Math.min(b, x));
     if (d.stand) { const ring = printRing(parts, /^Top(Collar|Rim)?$/, 'TopStandCollar', J[3].z + .4 * u, 4.2 * u, 1.55 * u, -.12 * u, 0); if (ring) mine.push(ring); }
     for (const part of mine) {
-      const trim = /Hem|Rim|Collar|Stitch|Cuff|Fastener/.test(part.name);
+      const trim = /Hem|Rim|Collar|Stitch|Cuff|Fastener/.test(part.name) && !(d.hemBody && /Hem/.test(part.name));
       const trimV = d.trim === 'second' || d.trim2 && new RegExp(d.trim2).test(part.name) ? .25 : .75;
       printUV(part, key, (P, N, bone) => {
         const cx = (P[0][0] + P[1][0] + P[2][0]) / 3, sleeve = isArm(bone) && Math.abs(cx) > Math.abs(J[6].x) * .98;

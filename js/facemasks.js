@@ -117,6 +117,15 @@ function buildFaceMask(k) {
       const gp = (a, y, o) => PT(a, neck(a, y) + o, y);
       sheet(192, 56, (u, v) => { const a = (u * 2 - 1) * Math.PI, y = lerp(bot(a), top(a), v); return gp(a, y, off(a, v)); }, 'Gaiter', rib, (u, v) => .86 + .18 * v);
       for (const [v, r, c] of [[1, .0026, '#849db0'], [0, .0028, '#466b91']]) tube(Array.from({ length: 96 }, (_, i) => { const a = -Math.PI + i / 96 * 2 * Math.PI; return gp(a, lerp(bot(a), top(a), v), off(a, v)); }), r * H, solid(c, 'cloth'), true, 192); },
+    /* plain dark cloth face cover (Obsidian Directorate) */
+    fmod() { const top = a => Y(-.12 - .22 * sm(Math.abs(a) / 1.2) - .16 * sm((Math.abs(a) - 1.6) / 1.4)), bot = a => Y(-1.62) + .1 * (E - chin) * sm((Math.abs(a) - .8) / 1.4);
+      const rib = painted('knit', 1024, 256, 'slate_knit', '#1f2023', P => { for (let i = 0; i < 30; i++) { P.line([[i / 30, 0], [i / 30, 1]], 'rgba(6,6,8,.4)', 7); P.line([[(i + .5) / 30, 0], [(i + .5) / 30, 1]], 'rgba(120,120,124,.18)', 5); } });
+      const off = (a, v) => .0036 * H + .0022 * H * Math.sin(v * 13) * (1 - v) * .5;
+      /* below the chin it follows the neck, not the shoulders */
+      const neck = (a, y) => y >= Y(-1.05) ? soft(a, y) : Math.min(soft(a, y), close(a, Y(-1.2)) * (1 - sm((Y(-1.2) - y) / (.4 * (E - chin)))) + (close(Math.PI / 2, Y(-1.3)) + .006 * H + .004 * H * sm((Y(-1.3) - y) / (.3 * (E - chin)))) * sm((Y(-1.2) - y) / (.4 * (E - chin))));
+      const gp = (a, y, o) => PT(a, neck(a, y) + o, y);
+      sheet(192, 56, (u, v) => { const a = (u * 2 - 1) * Math.PI, y = lerp(bot(a), top(a), v); return gp(a, y, off(a, v)); }, 'Gaiter', rib, (u, v) => .86 + .18 * v);
+      for (const [v, r, c] of [[1, .0026, '#36373a'], [0, .0028, '#2a2b2e']]) tube(Array.from({ length: 96 }, (_, i) => { const a = -Math.PI + i / 96 * 2 * Math.PI; return gp(a, lerp(bot(a), top(a), v), off(a, v)); }), r * H, solid(c, 'cloth'), true, 192); },
     fm06() { let R = 0; for (let a = -1; a <= 1; a += .1) for (let y = Y(-1.1); y < Y(.6); y += .006 * H) R = Math.max(R, close(a, y));
       const A = 1.3, top = Y(.66), bot = a => Y(-1.28) + Math.pow(Math.abs(a) / A, 6) * .35 * (E - chin), rad = (a, y) => Math.max(lerp(R + .012 * H, close(A, y) + .012 * H, Math.pow(Math.abs(a) / A, 3)), close(a, y) + .007 * H);
       const at = (u, v) => { const a = (u * 2 - 1) * A, y = lerp(bot(a), top, v); return PT(a, rad(a, y), y); };

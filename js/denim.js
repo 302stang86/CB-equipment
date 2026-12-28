@@ -57,7 +57,7 @@ function applyDenim(k, d, id) {
   const mat = (suffix, cv, repeat, cut) => { printMaterial(key + suffix, cv, repeat, cut); return key + suffix; };
   const tone = (colour, alpha) => canvas(512, 512, (g, w, h) => { g.drawImage(tile, 0, 0, w, h); g.globalAlpha = alpha; g.fillStyle = colour; g.fillRect(0, 0, w, h); });
   if (d.patchwork) { const c = printCanvas(512, 512), t = tile; c.getContext('2d').drawImage(t, t.width * .53, t.height * .03, t.width * .44, t.height * .44, 0, 0, 512, 512); tile = c; } /* one wash only: the swatch's colour squares are cut as real panels below */
-  const main = mat('', tone('#2a2636', .16), true), light = mat(':light', tone('#c9c2b6', .30), true), dark = mat(':dark', tone('#10131c', .46), true);
+  const main = mat('', tone('#2a2636', d.flat ? .02 : .16), true), light = mat(':light', tone('#c9c2b6', .30), true), dark = mat(':dark', tone('#10131c', .46), true);
   const flat = (suffix, hex) => mat(suffix, canvas(64, 64, g => printCloth(g, 0, 0, 64, 64, hex, 5)), true);
   const stitch = flat(':stitch', d.stitch), metal = flat(':metal', '#b9a88a'), silver = flat(':silver', '#aab0b4'), lace = flat(':lace', '#2a2c33');
   const legLen = J[13].y - J[15].y, legU = p => (J[13].y - p[1]) / legLen;
@@ -120,7 +120,7 @@ function applyDenim(k, d, id) {
       cut([...box, p => .2 * u - edge(p)], .0033 + i * .0001, stitch, null, .82); } }); }
   if (d.rips) { const hole = mat(':rip', canvas(256, 192, (g, w, h) => { let seed = 9; const r = () => ((seed = seed * 1664525 + 1013904223 | 0) >>> 0) / 4294967296;
       const blob = (rx, ry) => { g.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 26 * 6.283, q = .78 + r() * .3; g.lineTo(w / 2 + Math.cos(a) * rx * q, h / 2 + Math.sin(a) * ry * q); } g.closePath(); g.fill(); };
-      g.fillStyle = 'rgba(150,160,176,.9)'; blob(120, 88); g.fillStyle = '#161a27'; blob(92, 58);
+      g.fillStyle = 'rgba(150,160,176,.9)'; blob(120, 88); g.fillStyle = d.ripFill || '#161a27'; blob(92, 58);
       g.strokeStyle = 'rgba(170,178,192,.8)'; g.lineWidth = 3; for (let i = 0; i < 14; i++) { const y = h * .3 + r() * h * .4; g.beginPath(); g.moveTo(w * .14 + r() * 40, y); g.lineTo(w * .55 + r() * 80, y + r() * 14 - 7); g.stroke(); } }), false, true);
     patch(1, 1.5, .50, 4.8, 3.8, .0046, hole); patch(-1, 1.6, .53, 4.2, 3.2, .0046, hole); patch(1, 1.2, .25, 3.6, 1.4, .0046, hole); patch(-1, 1.35, .33, 3.0, 1.1, .0046, hole); patch(-1, 1.7, .78, 2.4, .9, .0046, hole); }
   if (d.ribs) for (const s of [1, -1]) { cut([side(s), lower, p => legU(p) - .42, p => .60 - legU(p), p => p[2] - J[13].z + .4 * u], .0034, dark); for (let i = 0; i < 6; i++) cut([side(s), lower, p => .07 * u * 2 - Math.abs(J[13].y - p[1] - (.44 + i * .028) * legLen), p => p[2] - J[13].z + .2 * u], .0062, dark, null, 1.45); }
