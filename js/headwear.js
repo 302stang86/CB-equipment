@@ -155,6 +155,12 @@ function buildHeadwear(k) {
       const e = C.pt(Math.PI, .985), c = [0, e[1] - .002 * H, e[2] - .012 * H], g = new THREE.SphereGeometry(.023 * H, 48, 36), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), w = v.clone().normalize(), s = 1 + .07 * Math.sin(w.x * 17 + w.y * 11) * Math.sin(w.y * 13 - w.z * 19) + .045 * Math.sin(w.x * 31 - w.z * 29) * Math.sin(w.y * 27 + w.x * 23); p.setXYZ(i, v.x * s + c[0], v.y * s + c[1], v.z * s + c[2]); }
       add(g, solid('#e3d4ba', 'cloth')); },
+    /* Redline Cartel cap: charcoal canvas, brown bill, two red slashes in a broken ring */
+    rlcap() { const C = crown({ drop: .022, top: .012 }, painted('crown', 1024, 320, 'canvas_navy', '#38383a', P => { sixPanel(P, 6, .5); for (const u of [.083, .25, .417, .583, .75, .917]) { P.x.fillStyle = '#17181a'; P.x.beginPath(); P.x.arc(P.X(u), P.Y(.62), 7, 0, 7); P.x.fill(); }
+          const x = P.X(.5), y = P.Y(.34), g = P.x; g.lineWidth = 6; g.strokeStyle = '#cdbb98'; for (const [a, b] of [[-2.9, -1.2], [.25, 1.9]]) { g.beginPath(); g.arc(x, y, 34, a, b); g.stroke(); } g.fillStyle = '#b8412f'; for (const [dx, dy, l] of [[-3, -7, 40], [7, 10, 29]]) { g.save(); g.translate(x + dx, y + dy); g.rotate(-.78); g.beginPath(); g.moveTo(-l, 3); g.lineTo(-l * .5, -7); g.lineTo(l * .6, -7); g.lineTo(l, -2); g.lineTo(l * .4, 7); g.lineTo(-l * .6, 6); g.closePath(); g.fill(); g.restore(); }
+          P.dots(60, 0, .12, ['#6a6a6c', '#17181a'], 3, 10, 9, .35); }), rearHole, 72);
+      brim(C, curved, painted('bill', 1024, 128, 'canvas_navy', '#4d4238', P => { billStitch(P, 'rgba(205,187,152,.6)'); P.dots(50, .88, 1, ['#8b7a64'], 3, 9, 2, .5); }));
+      button(C, solid('#38383a', 'cloth')); rearStrap(C, solid('#27282a', 'cloth')); },
     hw06() { const C = crown({ drop: .022, top: .012 }, painted('crown', 1024, 320, 'canvas_navy', '#293a5d', P => { sixPanel(P, 6, .5); for (const u of [.083, .25, .417, .583, .75, .917]) { P.x.fillStyle = '#10182c'; P.x.beginPath(); P.x.arc(P.X(u), P.Y(.62), 7, 0, 7); P.x.fill(); P.x.strokeStyle = '#8b9ab8'; P.x.lineWidth = 3; P.x.stroke(); }
           for (let i = 0; i < 3; i++) P.line([[.475 + i * .018, .3], [.49 + i * .018, .4]], '#e3d4ba', 6); P.dots(60, 0, .12, ['#8b9ab8', '#141c33'], 3, 10, 9, .35); }), rearHole, 72);
       brim(C, curved, painted('bill', 1024, 128, 'canvas_navy', '#293a5d', P => { billStitch(P, 'rgba(190,205,235,.7)'); P.dots(50, .88, 1, ['#8b9ab8'], 3, 9, 2, .5); }));

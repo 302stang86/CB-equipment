@@ -51,6 +51,7 @@ const PAINT_SHAPE = {
   colony_issue_rubber_work_boots:  { st: .028, shaft: .15, main: '#3f4a36|rubber', sole: 'rubber', lugs: 1, stripe: 'ochre', topBand: 'ochre' },
   waterproof_insulated_hiking_boots: { st: .027, shaft: .085, main: '#3f4c5c|cloth', sole: 'rubber', lugs: 1, laces: 'tan', loop: 1, stripe: 'cream', toeCap: 'tan', heelCap: 'tan' },
   knee_high_reinforced_riding_boots: { st: .020, main: '#3b261a|leather', sole: 'charcoal', stripe: 'tan', straps: [.96, .58], heelCap: 'tan' },
+  redline_steel_toe_boots: { st: .031, shaft: .095, main: '#463930|leather', sole: 'rubber', lugs: 1, laces: 'charcoal', stripe: 'charcoal', toeCap: 'steel', straps: [.92], loop: 1 },
   steel_toe_industrial_mining_boots: { st: .031, shaft: .095, main: '#7a5432|leather', sole: 'rubber', lugs: 1, laces: 'charcoal', stripe: 'ochre', toeCap: 'steel', straps: [.92], loop: 1 },
   suede_desert_chukka_boots:  { base: 'boots', st: .022, shaft: .056, main: '#a8865c|suede', sole: 'cream', laces: 'tan', holes: 2, stripe: 'tan', loop: 1 },
   chunky_platform_combat_boots: { st: .031, shaft: .175, main: 'charcoal', sole: 'rubber', lugs: 1, laces: 'rubber', straps: [.93, .70], plates: 'ochre', toe: 'ochre', loop: 1, stripe: 'charcoal' },
