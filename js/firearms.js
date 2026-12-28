@@ -185,7 +185,7 @@ const Firearm = (() => {
   };
   /* points of the outside of a model, used to rest it against clothing */
   const outline = type => { const out = []; for (const list of Object.values(geometry(type))) for (const p of list) for (let i = 0; i < p.pos.length; i += 9) out.push([p.pos[i], p.pos[i + 1], p.pos[i + 2]]); return out; };
-  return { object, outline };
+  return { object, outline, parts: geometry, tags: TAGS, surface: SURFACE };   // parts: every separate piece, so moving parts can be exported on their own
 })();
 
 /* =====================================================================
